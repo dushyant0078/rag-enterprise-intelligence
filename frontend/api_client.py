@@ -33,6 +33,14 @@ def resolve_default_base_url() -> str:
     return os.environ.get("RAG_API_BASE_URL", DEFAULT_BASE_URL)
 
 
+def resolve_default_api_key() -> str:
+    """RAG_DEMO_API_KEY if the deployment sets one (a read-only, rate-limited
+    key -- see API_DEMO_KEY in src/security/api_auth.py), so visitors to the
+    hosted demo can use it without being handed a credential; else empty, and
+    the user types a key in the sidebar as before."""
+    return os.environ.get("RAG_DEMO_API_KEY", "")
+
+
 class APIClientError(Exception):
     def __init__(self, status_code: int, detail: str) -> None:
         self.status_code = status_code

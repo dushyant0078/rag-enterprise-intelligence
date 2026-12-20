@@ -10,22 +10,24 @@ It runs hybrid neural + keyword retrieval, generates answers with a hosted LLM (
 
 ## Results
 
-**Retrieval on [BEIR SciFact](docs/benchmarks/scifact_retrieval.md)** (5,183 documents, 300 labeled queries, CPU only):
+**Retrieval, nDCG@10 on three public [BEIR](docs/benchmarks/README.md) datasets** (human relevance labels, CPU only):
 
-| Configuration | nDCG@10 | Recall@10 | Median latency |
+| Configuration | SciFact | NFCorpus | ArguAna |
 |---|---|---|---|
-| TF-IDF + SVD (previous version) | 0.211 | 0.332 | 1 ms |
-| BM25 | 0.652 | 0.774 | 16 ms |
-| Dense: bge-small-en-v1.5 (ONNX) | 0.721 | 0.840 | 15 ms |
-| **Hybrid: dense + BM25 (default)** | **0.737** | **0.860** | 33 ms |
-| Hybrid + lexical-overlap rerank of top 30 | 0.587 | 0.759 | 59 ms |
-| Hybrid + cross-encoder rerank of top 30 | 0.703 | 0.843 | 2,714 ms |
+| TF-IDF + SVD (previous version) | 0.211 | 0.137 | 0.306 |
+| BM25 | 0.652 | 0.306 | 0.387 |
+| Dense: bge-small-en-v1.5 (ONNX) | 0.721 | 0.341 | **0.594** |
+| **Hybrid: dense + BM25 (default)** | **0.737** | **0.355** | 0.590 |
+| Hybrid + cross-encoder rerank of top 30 | 0.703 | 0.359 | – |
 
-- Moving from the original TF-IDF embeddings to hybrid neural retrieval took **nDCG@10 from 0.21 to 0.74 (3.5×)**.
-- The bge-small row (0.72) matches the published score for that model on SciFact (≈ 0.71), which checks that the harness is measuring correctly.
-- **The reranker result changed the design.** Re-ranking with the MS MARCO cross-encoder *hurt* ranking here and cost about 2.7 s/query. But its scores separate answerable from unanswerable questions sharply (≈ 0.9–1.0 vs ≈ 0.0). So the app uses it only to score the 5 chunks hybrid retrieval already picked, and those scores feed the citation-confidence check. Details: [`docs/15_neural_retrieval_and_llm_upgrade.md`](docs/15_neural_retrieval_and_llm_upgrade.md).
+- Replacing the original TF-IDF embeddings with hybrid neural retrieval improved all three datasets: **3.5× on SciFact, 2.6× on NFCorpus, 1.9× on ArguAna**.
+- The dense row matches the published bge-small scores on all three datasets (≈ 0.71 / 0.34 / 0.60), which checks that the harness measures correctly.
+- Hybrid wins on two datasets and ties dense on ArguAna, whose queries are whole paragraphs and where keyword matching adds little.
+- **The reranker result changed the design.** The MS MARCO cross-encoder lowered SciFact by 0.034, raised NFCorpus by only 0.004, and cost about 2.7–2.9 s/query. But its scores separate answerable from unanswerable questions sharply (≈ 0.9–1.0 vs ≈ 0.0). So the app uses it only to score the 5 chunks hybrid retrieval already picked, and those scores drive the citation-confidence check. Details: [`docs/15_neural_retrieval_and_llm_upgrade.md`](docs/15_neural_retrieval_and_llm_upgrade.md).
 
-**Answer quality:** `python -m scripts.evaluate_generation` checks key-fact accuracy, refusal on unanswerable questions, citation validity, and fallback rate with the configured LLM, and writes `docs/benchmarks/generation_eval.md`.
+**Answer quality:** `scripts/evaluate_generation.py` checks key-fact accuracy, refusal on unanswerable questions, citation validity, and fallback rate with a real LLM. A manual GitHub Actions workflow runs it and commits `docs/benchmarks/generation_eval.md`.
+
+**Live demo:** a single Hugging Face Space running the full stack, with a read-only demo key pre-filled ([`docs/16_public_demo_deployment.md`](docs/16_public_demo_deployment.md)).
 
 ## How it works
 
@@ -65,7 +67,9 @@ Free LLM keys: [Groq](https://console.groq.com) or [Google AI Studio (Gemini)](h
 Reproduce the numbers:
 
 ```bash
-python -m scripts.benchmark_retrieval_beir     # retrieval, ~25 min on 2 CPU cores
+python -m scripts.benchmark_retrieval_beir                      # SciFact, ~25 min on 2 CPU cores
+python -m scripts.benchmark_retrieval_beir --dataset nfcorpus
+python -m scripts.benchmark_retrieval_beir --dataset arguana --no-rerank
 python -m scripts.evaluate_generation          # answer quality with your LLM key
 ```
 
@@ -79,7 +83,7 @@ python -m scripts.evaluate_generation          # answer quality with your LLM ke
 
 ## Testing
 
-- **492 tests passing, 84% coverage** on the core install. Tests that need optional backends (Chroma, Qdrant, RAGAS, DeepEval, LangSmith) skip cleanly when those aren't installed.
+- **495 tests passing, 84% coverage** on the core install. Tests that need optional backends (Chroma, Qdrant, RAGAS, DeepEval, LangSmith) skip cleanly when those aren't installed.
 - Model-dependent code is tested with lightweight fakes, so the suite runs offline. The real models are exercised by the benchmark scripts.
 
 ## Project structure
@@ -99,8 +103,8 @@ python -m scripts.evaluate_generation          # answer quality with your LLM ke
 ## Known limitations
 
 - The generation evaluation set is small (10 questions on the sample corpus). It checks behaviour (correct facts, refusals, valid citations), not statistical quality.
-- Retrieval was benchmarked on one BEIR dataset. Other domains may behave differently; the script takes `--dataset nfcorpus`, `--dataset fiqa`, and others.
-- Memory: the full default stack uses ~575 MB of RAM. Render's free plan (512 MB) runs it without the cross-encoder (`render.yaml`); hosts with ≥ 1 GB run everything. Measurements in [`docs/15`](docs/15_neural_retrieval_and_llm_upgrade.md#memory-footprint).
+- Retrieval was benchmarked on three BEIR datasets (science, medical, argument retrieval), not on enterprise documents, which have no public labeled benchmark of comparable size. `--dataset fiqa` (finance) also works but needs ~2 h of CPU embedding.
+- Memory: the full default stack uses ~575 MB of RAM. The Hugging Face Space (16 GB) runs everything; Render's free plan (512 MB) runs it without the cross-encoder (`render.yaml`). Measurements in [`docs/15`](docs/15_neural_retrieval_and_llm_upgrade.md#memory-footprint).
 - The API runs as a single instance. Horizontal scaling needs shared session storage first ([`docs/12_docker_kubernetes_deployment.md`](docs/12_docker_kubernetes_deployment.md)).
 - The throughput numbers in `reports/final_benchmark_report.md` were measured with the offline extractive answerer, before hosted LLMs were wired in. They describe API overhead, not end-to-end LLM latency.
 

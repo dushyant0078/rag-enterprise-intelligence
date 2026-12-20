@@ -144,6 +144,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 # real smell for ordinary Python but a false positive for every FastAPI route signature, and
 # every real FastAPI codebase carries this same exclusion.
 "api/routers/*.py" = ["B008"]
+"api/dependencies.py" = ["B008"]
 # Tests for optional dependency groups call pytest.importorskip() before importing the
 # modules that need them, so a core-only install skips them instead of erroring.
 "tests/retrieval/vectorstore/test_registry.py" = ["E402"]

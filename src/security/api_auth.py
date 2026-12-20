@@ -19,6 +19,9 @@ class ApiKeyRecord(BaseModel):
     api_key: str
     user_id: str
     allowed_domains: list[str] | None = None  # None = unrestricted (e.g. an admin key)
+    # Read-only keys can query but not change the corpus or trigger expensive jobs
+    # (/upload, /reindex, /evaluate return 403). Used for the public demo key.
+    read_only: bool = False
 
 
 class ApiKeyRegistry:
@@ -45,4 +48,9 @@ class ApiKeyRegistry:
         registry.register(
             ApiKeyRecord(api_key=scoped_key, user_id="hr-user", allowed_domains=["hr"])
         )
+        # Optional public demo key: deliberately shareable (the hosted frontend pre-fills
+        # it so visitors can try the app), so it is read-only and still rate-limited.
+        demo_key = os.environ.get("API_DEMO_KEY")
+        if demo_key:
+            registry.register(ApiKeyRecord(api_key=demo_key, user_id="public-demo", read_only=True))
         return registry

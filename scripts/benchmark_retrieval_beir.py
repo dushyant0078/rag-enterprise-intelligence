@@ -91,7 +91,7 @@ def dense_retriever(
     model: EmbeddingModel, corpus: dict[str, str], tag: str
 ) -> tuple[DenseRetriever, list[VectorRecord]]:
     cache = CACHE_DIR / f"{tag}_doc_vectors.npy"
-    if cache.exists() and not tag.startswith("tfidf"):
+    if cache.exists() and "tfidf" not in tag:
         vectors = np.load(cache)
     else:
         start = time.monotonic()
@@ -114,8 +114,11 @@ def run(
     runs, latencies = {}, []
     for qid in qrels:
         start = time.monotonic()
-        runs[qid] = retrieve(queries[qid])
+        ranked = retrieve(queries[qid])
         latencies.append((time.monotonic() - start) * 1000)
+        # BEIR convention (ignore_identical_ids): a document with the query's own id is
+        # never a valid hit. Matters for ArguAna, whose queries are also corpus documents.
+        runs[qid] = [doc_id for doc_id in ranked if doc_id != qid][:K]
     result = mean_metrics(runs, qrels, k=K)
     result["median_latency_ms"] = statistics.median(latencies)
     result["p95_latency_ms"] = float(np.percentile(latencies, 95))
@@ -127,7 +130,8 @@ def run(
 
 
 def ids(retriever: BaseRetriever, k: int):
-    return lambda q: [c.doc_id for c in retriever.retrieve(q, top_k=k)]
+    # k + 1 so dropping a self-match (see run()) still leaves k results
+    return lambda q: [c.doc_id for c in retriever.retrieve(q, top_k=k + 1)]
 
 
 def main() -> None:
@@ -136,6 +140,11 @@ def main() -> None:
     parser.add_argument("--max-queries", type=int, default=None)
     parser.add_argument("--embedding-model", default="BAAI/bge-small-en-v1.5")
     parser.add_argument("--reranker-model", default="Xenova/ms-marco-MiniLM-L-6-v2")
+    parser.add_argument(
+        "--no-rerank",
+        action="store_true",
+        help="skip the reranker rows (the cross-encoder costs ~2.7 s/query on 2 CPU cores)",
+    )
     args = parser.parse_args()
 
     print(f"Loading BEIR/{args.dataset} ...")
@@ -149,7 +158,7 @@ def main() -> None:
     from src.embeddings.tfidf_backend import TfidfEmbedding
 
     tfidf = TfidfEmbedding(svd_dimensions=64).fit(list(corpus.values()))
-    tfidf_ret, _ = dense_retriever(tfidf, corpus, "tfidf_svd64")
+    tfidf_ret, _ = dense_retriever(tfidf, corpus, f"{args.dataset}_tfidf_svd64")
     results["tfidf_svd64"] = run("tfidf_svd64", queries, qrels, ids(tfidf_ret, K))
 
     bm25 = BM25Retriever(build_records(corpus, None))
@@ -158,32 +167,34 @@ def main() -> None:
     from src.embeddings.fastembed_backend import FastEmbedEmbedding
 
     model = FastEmbedEmbedding(args.embedding_model)
-    tag = "dense_" + args.embedding_model.split("/")[-1]
+    # Cache key includes the dataset: vectors are per corpus.
+    tag = f"{args.dataset}_dense_" + args.embedding_model.split("/")[-1]
     dense, _ = dense_retriever(model, corpus, tag)
     results["dense_bge_small"] = run("dense_bge_small", queries, qrels, ids(dense, K))
 
     hybrid = HybridRetriever(dense_retriever=dense, sparse_retriever=bm25)
     results["hybrid"] = run("hybrid", queries, qrels, ids(hybrid, K))
 
-    from src.reranking.lexical_overlap import LexicalOverlapReranker
+    if not args.no_rerank:
+        from src.reranking.lexical_overlap import LexicalOverlapReranker
 
-    lexical = LexicalOverlapReranker()
+        lexical = LexicalOverlapReranker()
 
-    def hybrid_lexical(q: str) -> list[str]:
-        pool = hybrid.retrieve(q, top_k=RERANK_POOL)
-        return [c.doc_id for c in lexical.rerank(q, pool, top_k=K)]
+        def hybrid_lexical(q: str) -> list[str]:
+            pool = hybrid.retrieve(q, top_k=RERANK_POOL)
+            return [c.doc_id for c in lexical.rerank(q, pool, top_k=K + 1)]
 
-    results["hybrid_lexical"] = run("hybrid_lexical", queries, qrels, hybrid_lexical)
+        results["hybrid_lexical"] = run("hybrid_lexical", queries, qrels, hybrid_lexical)
 
-    from src.reranking.fastembed_cross_encoder import FastEmbedCrossEncoderReranker
+        from src.reranking.fastembed_cross_encoder import FastEmbedCrossEncoderReranker
 
-    reranker = FastEmbedCrossEncoderReranker(args.reranker_model)
+        reranker = FastEmbedCrossEncoderReranker(args.reranker_model)
 
-    def hybrid_rerank(q: str) -> list[str]:
-        pool = hybrid.retrieve(q, top_k=RERANK_POOL)
-        return [c.doc_id for c in reranker.rerank(q, pool, top_k=K)]
+        def hybrid_rerank(q: str) -> list[str]:
+            pool = hybrid.retrieve(q, top_k=RERANK_POOL)
+            return [c.doc_id for c in reranker.rerank(q, pool, top_k=K + 1)]
 
-    results["hybrid_rerank"] = run("hybrid_rerank", queries, qrels, hybrid_rerank)
+        results["hybrid_rerank"] = run("hybrid_rerank", queries, qrels, hybrid_rerank)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     meta = {
@@ -192,7 +203,7 @@ def main() -> None:
         "queries": len(qrels),
         "embedding_model": args.embedding_model,
         "reranker_model": args.reranker_model,
-        "rerank_pool": RERANK_POOL,
+        "rerank_pool": None if args.no_rerank else RERANK_POOL,
         "hardware": "CPU only",
     }
     (OUT_DIR / f"{args.dataset}_retrieval.json").write_text(

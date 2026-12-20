@@ -146,6 +146,12 @@ def main() -> None:
         "cases": len(rows),
     }
     print("\nSummary:", json.dumps(summary, indent=2))
+    if runtime["llm_type"] != "offline extractive fallback" and summary["fallback_answers"] == len(
+        rows
+    ):
+        # Every answer came from the fallback: the key is wrong or the provider is down.
+        # Fail instead of writing a results file that looks like an LLM evaluation.
+        raise SystemExit("All answers fell back to the extractive answerer; check the API key.")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "generation_eval.json").write_text(

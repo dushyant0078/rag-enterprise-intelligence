@@ -104,6 +104,8 @@ With the full default stack and the offline answerer, `POST /chat`:
   accuracy, refusal on unanswerable questions, citation validity, fallback
   rate) on the 10-question sample-corpus set. That set is small. It checks
   behaviour, not statistical quality.
-- The SciFact result is one domain. Hybrid's gain and the reranker's loss
-  may differ on other corpora. The harness accepts `--dataset` (e.g.
-  `nfcorpus`, `fiqa`) to check.
+- Follow-up runs on NFCorpus and ArguAna ([`benchmarks/README.md`](benchmarks/README.md))
+  confirmed the main conclusions with one nuance. Hybrid won on NFCorpus and
+  tied dense on ArguAna. The cross-encoder gained a marginal 0.004 on NFCorpus
+  (it lost 0.034 on SciFact), still at about 2.9 s/query, so the
+  score-don't-reselect design stands.

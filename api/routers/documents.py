@@ -5,7 +5,7 @@ import json
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
-from api.dependencies import get_request_id, get_state, require_api_key
+from api.dependencies import get_request_id, get_state, require_api_key, require_write_access
 from api.schemas import (
     DocumentDetailResponse,
     IngestionResultOut,
@@ -28,7 +28,7 @@ async def upload(
     file: UploadFile = File(...),
     domain: str = Form(...),
     state: AppState = Depends(get_state),
-    auth: ApiKeyRecord = Depends(require_api_key),
+    auth: ApiKeyRecord = Depends(require_write_access),
     request_id: str = Depends(get_request_id),
 ) -> IngestionResultOut:
     """Ingests (parses + hashes + version-tracks) the uploaded file -- does
@@ -81,7 +81,7 @@ async def upload(
 def reindex(
     body: ReindexRequest,
     state: AppState = Depends(get_state),
-    auth: ApiKeyRecord = Depends(require_api_key),
+    auth: ApiKeyRecord = Depends(require_write_access),
     request_id: str = Depends(get_request_id),
 ) -> ReindexResponse:
     if auth.allowed_domains is not None:

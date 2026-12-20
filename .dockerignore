@@ -46,3 +46,7 @@ reports
 
 # Sample source documents used only by scripts/generate_sample_documents.py
 documents
+
+# Benchmark datasets and model caches (large; rebuilt where needed)
+data/benchmarks
+.cache

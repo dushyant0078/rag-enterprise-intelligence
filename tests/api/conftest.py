@@ -74,7 +74,9 @@ def client(isolated_data_dirs: Path):
 @pytest.fixture()
 def admin_key(client: TestClient) -> str:
     registry = client.app.state.app_state.api_key_registry
-    return next(k for k, v in registry._keys.items() if v.allowed_domains is None)
+    return next(
+        k for k, v in registry._keys.items() if v.allowed_domains is None and not v.read_only
+    )
 
 
 @pytest.fixture()

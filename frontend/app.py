@@ -13,14 +13,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import streamlit as st
 
-from frontend.api_client import APIClientError, resolve_default_base_url
+from frontend.api_client import APIClientError, resolve_default_api_key, resolve_default_base_url
 from frontend.config import APP_TITLE
 from frontend.state import get_client
 
 st.set_page_config(page_title=APP_TITLE, page_icon="📚", layout="wide")
 
 st.session_state.setdefault("api_base_url", resolve_default_base_url())
-st.session_state.setdefault("api_key", "")
+st.session_state.setdefault("api_key", resolve_default_api_key())
 
 with st.sidebar:
     st.header("API Connection")
@@ -31,8 +31,8 @@ with st.sidebar:
         "API key",
         value=st.session_state["api_key"],
         type="password",
-        help="See docs/09_fastapi_backend.md for demo credentials, or check the running "
-        "API process's startup output / ApiKeyRegistry for a generated one.",
+        help="Pre-filled with a read-only demo key on the hosted demo. Locally: set "
+        "API_ADMIN_KEY for the API process and use the same value here.",
     )
     check_clicked = st.button("Check connection", use_container_width=True)
 

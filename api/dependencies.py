@@ -8,7 +8,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import Header, HTTPException, Request
+from fastapi import Depends, Header, HTTPException, Request
 
 from api.state import AppState
 from src.security.api_auth import ApiKeyRecord
@@ -38,6 +38,17 @@ def require_api_key(
         raise HTTPException(status_code=429, detail="Rate limit exceeded")
 
     return record
+
+
+def require_write_access(
+    auth: ApiKeyRecord = Depends(require_api_key),
+) -> ApiKeyRecord:
+    """For routes that change the corpus or run expensive jobs. Read-only keys
+    (the public demo key) get 403 rather than 401: they are valid, just not
+    allowed to do this."""
+    if auth.read_only:
+        raise HTTPException(status_code=403, detail="This API key is read-only")
+    return auth
 
 
 def resolve_domain_filters(
