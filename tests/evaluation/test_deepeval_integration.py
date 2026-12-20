@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+pytest.importorskip("deepeval", reason="optional evaluation dependency group")
+
 from src.citations.schemas import ValidatedAnswer
 from src.evaluation.benchmark_dataset import default_sample_corpus_benchmark
 from src.evaluation.deepeval_integration import build_metrics, build_test_case

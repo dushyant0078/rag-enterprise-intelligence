@@ -15,7 +15,7 @@ from google.genai import types as genai_types
 from src.llm.base import BaseLLM
 from src.llm.schemas import LLMResponse
 
-DEFAULT_MODEL = "gemini-2.5-pro"
+DEFAULT_MODEL = "gemini-3.5-flash"
 
 
 class GeminiLLM(BaseLLM):

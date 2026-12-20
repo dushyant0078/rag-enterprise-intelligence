@@ -21,6 +21,7 @@ def test_traceable_decorator_is_a_real_working_decorator() -> None:
     `traceable` degrades to passing calls through unchanged (real SDK
     behavior), so the wrapped function must still work normally.
     """
+    pytest.importorskip("langsmith", reason="optional monitoring dependency group")
 
     @traceable_rag_call("test-stage")
     def add(a: int, b: int) -> int:

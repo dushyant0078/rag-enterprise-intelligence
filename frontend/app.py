@@ -4,12 +4,11 @@ Sets `api_base_url` / `api_key` in `st.session_state`, which every page under
 session_state across pages within one browser session automatically.
 """
 
-
-
 from __future__ import annotations
 
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import streamlit as st
@@ -54,9 +53,16 @@ if check_clicked or st.session_state.get("api_key"):
             st.success(f"{icon} Connected — status: **{status}**")
         else:
             st.warning(f"{icon} Connected — status: **{status}** (no documents indexed yet)")
-        cols = st.columns(len(health["components"]))
-        for col, (name, value) in zip(cols, health["components"].items(), strict=True):
-            col.metric(name.replace("_", " ").title(), value)
+        components = health["components"]
+        if "offline" in components.get("llm_type", ""):
+            st.info(
+                "Answers are coming from the offline extractive fallback (no LLM API key "
+                "configured on the server). Set GROQ_API_KEY or GEMINI_API_KEY to enable "
+                "generated answers."
+            )
+        st.table(
+            [{"Component": k.replace("_", " ").title(), "Status": v} for k, v in components.items()]
+        )
     except APIClientError as exc:
         st.error(f"API error {exc.status_code}: {exc.detail}")
     except Exception as exc:  # noqa: BLE001 -- surface connection errors plainly to the user

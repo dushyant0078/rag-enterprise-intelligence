@@ -184,6 +184,9 @@ class ModelInfoResponse(BaseModel):
     vector_store: str
     reranker: str
     chunking_strategy: str
+    embedding_type: str = "unknown"
+    retrieval_mode: str = "unknown"
+    llm_type: str = "unknown"
 
 
 class ErrorResponse(BaseModel):

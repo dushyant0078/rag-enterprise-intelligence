@@ -7,9 +7,18 @@ Milestone 3; this file holds only the fixtures every test subpackage needs.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
+
+# The suite runs fully offline and deterministically: pin every auto-selected
+# component (src/runtime.py) to its offline implementation unless a test
+# explicitly overrides it. Set before any app module builds components.
+os.environ.setdefault("RAG_EMBEDDING_BACKEND", "tfidf")
+os.environ.setdefault("RAG_RERANKER", "lexical")
+os.environ.setdefault("RAG_LLM_BACKEND", "deterministic")
+os.environ.setdefault("RAG_RETRIEVAL_MODE", "dense")
 
 
 @pytest.fixture(scope="session")

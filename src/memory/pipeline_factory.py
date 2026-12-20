@@ -14,23 +14,66 @@ from __future__ import annotations
 import glob
 import json
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 
 from src.chunking.registry import get_chunker
-from src.embeddings.tfidf_backend import TfidfEmbedding
+from src.embeddings.base import EmbeddingModel
 from src.llm.base import BaseLLM
-from src.llm.deterministic_test_llm import DeterministicTestLLM
 from src.memory.rag_pipeline import ConversationalRAGPipeline
 from src.parsing.schemas import ParsedDocument
 from src.prompting.registry import get_template
-from src.reranking.lexical_overlap import LexicalOverlapReranker
+from src.retrieval.base import BaseRetriever
 from src.retrieval.dense import DenseRetriever
 from src.retrieval.vectorstore.faiss_store import FaissVectorStore
 from src.retrieval.vectorstore.schemas import VectorRecord
+from src.runtime import (
+    RuntimeConfig,
+    build_embedding_model,
+    build_llm,
+    build_reranker,
+    funnel_sizes,
+)
 
 DEFAULT_PROCESSED_DIR = Path("data/processed")
 DEFAULT_INDEX_DIR = Path("data/embeddings/faiss_index")
 DEFAULT_SVD_DIMENSIONS = 64
+
+
+@dataclass
+class IndexBundle:
+    """Everything one index build produces. `records` are kept so a BM25
+    index can be built over exactly the same chunks as the vector index."""
+
+    store: FaissVectorStore
+    embedding_model: EmbeddingModel
+    records: list[VectorRecord]
+
+    @property
+    def chunk_count(self) -> int:
+        return len(self.records)
+
+
+def build_retriever(
+    bundle: IndexBundle, mode: str | None = None, namespace: str = "all"
+) -> BaseRetriever:
+    """Dense-only, or hybrid dense + BM25 (min-max-normalized weighted fusion,
+    see src/retrieval/hybrid.py). Hybrid is the default: dense embeddings
+    catch paraphrases, BM25 catches exact identifiers (clause numbers, dollar
+    thresholds, acronyms) that embeddings tend to blur."""
+    mode = mode or RuntimeConfig.from_env().retrieval_mode
+    dense = DenseRetriever(
+        embedding_model=bundle.embedding_model, vector_store=bundle.store, namespace=namespace
+    )
+    if mode == "dense" or not bundle.records:
+        return dense
+    if mode != "hybrid":
+        raise ValueError(f"Unknown retrieval mode '{mode}' (expected 'hybrid' or 'dense')")
+
+    from src.retrieval.hybrid import HybridRetriever
+    from src.retrieval.sparse_bm25 import BM25Retriever
+
+    return HybridRetriever(dense_retriever=dense, sparse_retriever=BM25Retriever(bundle.records))
 
 
 def load_processed_documents(processed_dir: Path) -> list[tuple[str, str, ParsedDocument]]:
@@ -47,14 +90,28 @@ def build_index(
     processed_dir: Path = DEFAULT_PROCESSED_DIR,
     index_dir: Path = DEFAULT_INDEX_DIR,
     chunking_strategy: str = "hybrid",
-) -> tuple[FaissVectorStore, TfidfEmbedding, int]:
-    """Returns (vector_store, embedding_model, chunk_count). Rebuilds the
+) -> tuple[FaissVectorStore, EmbeddingModel, int]:
+    """Backwards-compatible wrapper around build_index_bundle()."""
+    bundle = build_index_bundle(processed_dir, index_dir, chunking_strategy)
+    return bundle.store, bundle.embedding_model, bundle.chunk_count
+
+
+def build_index_bundle(
+    processed_dir: Path = DEFAULT_PROCESSED_DIR,
+    index_dir: Path = DEFAULT_INDEX_DIR,
+    chunking_strategy: str = "hybrid",
+    embedding_model: EmbeddingModel | None = None,
+) -> IndexBundle:
+    """Returns an IndexBundle (vector store, embedding model, chunk records).
+    The embedding backend comes from src/runtime.py unless one is passed in
+    (benchmarks pass one explicitly to compare backends). Rebuilds the
     index from whatever is currently in processed_dir -- callers that need
     this to reflect newly-ingested documents should call this again (see
     the API's /reindex endpoint).
 
     Always a *full* rebuild, never incremental: TF-IDF's fitted vocabulary
-    (and therefore its embedding dimensionality) can change whenever the
+    (and therefore its embedding dimensionality) can change, and a switched
+    RAG_EMBEDDING_BACKEND changes dimensionality too, whenever the
     underlying document set changes, so any previously-persisted index at
     index_dir is cleared first. Loading it and upserting fresh-dimensioned
     vectors into it raised a FAISS dimension-mismatch assertion the first
@@ -78,8 +135,9 @@ def build_index(
         for c in chunker.chunk(doc, doc_id):
             chunks.append((c, domain))
 
-    model = TfidfEmbedding(svd_dimensions=DEFAULT_SVD_DIMENSIONS).fit([c.text for c, _ in chunks])
-    vectors = model.embed([c.text for c, _ in chunks])
+    texts = [c.text for c, _ in chunks]
+    model = embedding_model or build_embedding_model(texts)
+    vectors = model.embed(texts)
     records = [
         VectorRecord(
             id=c.chunk_id,
@@ -98,27 +156,28 @@ def build_index(
     store = FaissVectorStore(persist_dir=index_dir, dimensions=model.dimensions)
     store.upsert(records, namespace="all")
     store.persist()
-    return store, model, len(records)
+    return IndexBundle(store=store, embedding_model=model, records=records)
 
 
 def build_default_pipeline(
     processed_dir: Path = DEFAULT_PROCESSED_DIR,
     index_dir: Path = DEFAULT_INDEX_DIR,
     llm: BaseLLM | None = None,
-    retrieval_top_k: int = 5,
-    rerank_top_k: int = 3,
+    retrieval_top_k: int | None = None,
+    rerank_top_k: int | None = None,
 ) -> ConversationalRAGPipeline:
-    """`llm` defaults to DeterministicTestLLM -- the fully offline stand-in
-    (see src/llm/deterministic_test_llm.py) -- so this factory works with no
-    configuration. Pass a real backend (ClaudeLLM, etc.) for production use.
+    """Components come from src/runtime.py (env-var driven): with an LLM API
+    key and network access this is the full neural pipeline; with neither it
+    degrades to the fully offline TF-IDF + extractive configuration.
     """
-    store, model, _ = build_index(processed_dir, index_dir)
-    retriever = DenseRetriever(embedding_model=model, vector_store=store, namespace="all")
+    bundle = build_index_bundle(processed_dir, index_dir)
+    reranker = build_reranker()
+    default_retrieval_k, default_rerank_k = funnel_sizes(reranker)
     return ConversationalRAGPipeline(
-        retriever=retriever,
-        llm=llm or DeterministicTestLLM(),
+        retriever=build_retriever(bundle),
+        llm=llm or build_llm(),
         prompt_template=get_template("qa"),
-        reranker=LexicalOverlapReranker(),
-        retrieval_top_k=retrieval_top_k,
-        rerank_top_k=rerank_top_k,
+        reranker=reranker,
+        retrieval_top_k=retrieval_top_k or default_retrieval_k,
+        rerank_top_k=rerank_top_k or default_rerank_k,
     )

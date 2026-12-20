@@ -49,8 +49,10 @@ pinecone = "^5.0"          # PyPI package renamed from "pinecone-client" to "pin
 optional = true
 [tool.poetry.group.embeddings.dependencies]
 scikit-learn = "^1.5"      # powers the offline TfidfEmbedding backend -- see src/embeddings/tfidf_backend.py
-sentence-transformers = "^3.0"  # SentenceTransformersEmbedding -- correct, network-blocked-in-sandbox
-# backend (HF Hub); pulls in transformers transitively, no need to declare it separately
+sentence-transformers = "^3.0"  # SentenceTransformersEmbedding -- GPU-friendly PyTorch path
+# (HF Hub); pulls in transformers transitively, no need to declare it separately
+fastembed = "^0.7"         # FastEmbedEmbedding + FastEmbedCrossEncoderReranker -- the default
+# neural path (ONNX Runtime, no PyTorch), benchmarked in docs/benchmarks/
 
 [tool.poetry.group.retrieval]
 optional = true
@@ -142,6 +144,11 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 # real smell for ordinary Python but a false positive for every FastAPI route signature, and
 # every real FastAPI codebase carries this same exclusion.
 "api/routers/*.py" = ["B008"]
+# Tests for optional dependency groups call pytest.importorskip() before importing the
+# modules that need them, so a core-only install skips them instead of erroring.
+"tests/retrieval/vectorstore/test_registry.py" = ["E402"]
+"tests/evaluation/test_deepeval_integration.py" = ["E402"]
+"tests/evaluation/test_ragas_integration.py" = ["E402"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["src", "api", "frontend"]

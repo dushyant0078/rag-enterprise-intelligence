@@ -29,10 +29,12 @@ def store(request, tmp_path: Path) -> BaseVectorStore:
 
         return FaissVectorStore(persist_dir=persist_dir, dimensions=3)
     if backend == "chroma":
+        pytest.importorskip("chromadb", reason="optional vectorstores dependency group")
         from src.retrieval.vectorstore.chroma_store import ChromaVectorStore
 
         return ChromaVectorStore(persist_dir=persist_dir)
     if backend == "qdrant":
+        pytest.importorskip("qdrant_client", reason="optional vectorstores dependency group")
         from src.retrieval.vectorstore.qdrant_store import QdrantVectorStore
 
         return QdrantVectorStore(persist_dir=persist_dir, dimensions=3)
