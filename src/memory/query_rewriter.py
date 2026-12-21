@@ -24,8 +24,13 @@ _REWRITE_SYSTEM_PROMPT = (
     "question, nothing else."
 )
 
+# Matched against query.lstrip(): with a leading `\s*` and an optional group followed by
+# another `\s*`, a run of spaces could be split between the two quantifiers in O(n^2)
+# ways (ReDoS on user input, flagged by CodeQL). Here each space has exactly one place
+# it can match.
 _LEADING_PRONOUN_RE = re.compile(
-    r"^\s*(?:what about|and|but|so|also)?\s*\b(it|that|this|they|those|these)\b", re.IGNORECASE
+    r"(?:(?:what about|and|but|so|also)\s+)?\b(it|that|this|they|those|these)\b",
+    re.IGNORECASE,
 )
 
 
@@ -61,7 +66,7 @@ class QueryRewriter:
         pronoun / continuation word) -- otherwise returns the query
         unchanged rather than guessing. Not general coreference resolution.
         """
-        if not _LEADING_PRONOUN_RE.match(query):
+        if not _LEADING_PRONOUN_RE.match(query.lstrip()):
             return query
 
         previous_user_turns = [t for t in reversed(history) if t.role == "user"]

@@ -1,0 +1,26 @@
+# Requirements for the Hugging Face Gradio Space (deploy/huggingface/app.py).
+# The Space runs the pipeline in-process, so the API/UI server stack (FastAPI,
+# uvicorn, Streamlit, FastAPI instrumentation) is left out; its exact pins in the
+# root requirements.txt conflict with Gradio's own FastAPI requirement.
+# Gradio itself is installed by the Space from the README's sdk_version.
+setuptools<81
+numpy<2.3
+pydantic>=2.8,<3
+faiss-cpu==1.9.0.post1
+scipy==1.14.1
+scikit-learn==1.5.2
+langdetect==1.0.9
+opentelemetry-sdk>=1.26
+fastembed>=0.7,<0.8
+rank-bm25==0.2.2
+openai>=1.40
+google-genai>=1.0
+anthropic>=0.40
+python-docx==1.1.2
+python-pptx==1.0.2
+beautifulsoup4==4.12.3
+markdown==3.7
+pypdf==5.0.1
+pymupdf
+pytesseract==0.3.13
+unstructured

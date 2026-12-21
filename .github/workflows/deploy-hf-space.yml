@@ -1,9 +1,9 @@
-# Deploys the public demo to a Hugging Face Docker Space on every push to main.
+# Deploys the public demo to a Hugging Face Gradio Space on every push to main.
 #
 # One-time setup (repository Settings -> Secrets and variables -> Actions):
 #   secret   HF_TOKEN  -- a Hugging Face access token with "write" permission
 #   variable HF_SPACE  -- the Space id, e.g. dushyant0078/rag-enterprise-intelligence
-# Create the (empty) Docker Space on huggingface.co first, and add GROQ_API_KEY
+# Create the (empty) Gradio Space on huggingface.co first, and add GROQ_API_KEY
 # (and optionally API_ADMIN_KEY) as secrets in the *Space's* settings, not here.
 # Without HF_TOKEN / HF_SPACE this workflow skips itself, so forks and CI are unaffected.
 name: Deploy demo to Hugging Face Space
@@ -24,12 +24,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Assemble the Space (repo + Space-specific Dockerfile and README)
+      - name: Assemble the Space (repo + Space-specific app, requirements and README)
         run: |
           mkdir -p /tmp/space
           git archive HEAD | tar -x -C /tmp/space
-          cp deploy/huggingface/Dockerfile /tmp/space/Dockerfile
-          cp deploy/huggingface/README.md /tmp/space/README.md
+          # The Space's README carries its metadata (sdk, app_file); its requirements.txt
+          # omits the FastAPI/Streamlit server stack, whose pins conflict with Gradio's.
+          cp deploy/huggingface/app.py deploy/huggingface/requirements.txt \
+             deploy/huggingface/packages.txt deploy/huggingface/README.md /tmp/space/
           # HF rejects plain-git binary files over 10 MB; the repo has none, but fail loudly if that changes.
           if find /tmp/space -type f -size +10M | grep -q .; then
             echo "Files over 10 MB found:"; find /tmp/space -type f -size +10M; exit 1

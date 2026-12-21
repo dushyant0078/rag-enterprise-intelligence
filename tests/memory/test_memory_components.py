@@ -140,3 +140,30 @@ def test_llm_rewrite_uses_llm_when_provided() -> None:
     history = [ConversationTurn(role="user", content="Some prior question.")]
     result = QueryRewriter(llm=FakeLLM()).rewrite("follow up", history)
     assert result == "Standalone rewritten query."
+
+
+def test_heuristic_rewrite_still_resolves_leading_pronouns() -> None:
+    history = [ConversationTurn(role="user", content="What is the parental leave policy?")]
+    rewriter = QueryRewriter()
+    for follow_up in (
+        "What about it for contractors?",
+        "  and that?",
+        "these too?",
+        "So  it applies?",
+    ):
+        assert rewriter.rewrite(follow_up, history) != follow_up
+    for standalone in ("What is the EDD threshold?", "andthat", "itemized list?"):
+        assert rewriter.rewrite(standalone, history) == standalone
+
+
+def test_heuristic_rewrite_is_linear_on_whitespace_heavy_input() -> None:
+    """Regression for a CodeQL ReDoS finding: spaces could be split between two
+    adjacent `\\s*` quantifiers in quadratically many ways."""
+    import time
+
+    history = [ConversationTurn(role="user", content="What is the parental leave policy?")]
+    hostile = "and" + " " * 50_000 + "x"
+    start = time.monotonic()
+    QueryRewriter().rewrite(hostile, history)
+    QueryRewriter().rewrite(" " * 50_000 + "x", history)
+    assert time.monotonic() - start < 0.5
