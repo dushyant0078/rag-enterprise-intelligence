@@ -8,12 +8,12 @@
     "llm_type": "hosted LLM (with extractive fallback on errors)"
   },
   "summary": {
-    "answer_accuracy": 0.7142857142857143,
+    "answer_accuracy": 1.0,
     "refusal_accuracy": 1.0,
-    "grounded_rate_answerable": 0.8571428571428571,
+    "grounded_rate_answerable": 1.0,
     "fabricated_citations": 0,
     "fallback_answers": 0,
-    "median_latency_ms": 660.4509355000018,
+    "median_latency_ms": 516.4150004999967,
     "cases": 10
   },
   "cases": [
@@ -25,21 +25,21 @@
       "grounded": true,
       "fabricated_citations": 0,
       "model": "openai/gpt-oss-120b",
-      "answer": "The enhanced due\u2011diligence threshold for international wire transfers is $3,000 [Source: banking__aml-policy__26432361, page 2].",
-      "raw_llm_answer": "The enhanced due\u2011diligence threshold for international wire transfers is $3,000 [Source: banking__aml-policy__26432361, page 2].",
-      "latency_ms": 666
+      "answer": "The enhanced due diligence threshold for international wire transfers is\u202f$3,000\u202f[Source: banking__aml-policy__26432361, page 2].",
+      "raw_llm_answer": "The enhanced due diligence threshold for international wire transfers is\u202f$3,000\u202f[Source: banking__aml-policy__26432361, page 2].",
+      "latency_ms": 576
     },
     {
       "case_id": "hr-parental-leave",
       "answerable": true,
-      "correct": false,
-      "refused": true,
-      "grounded": false,
+      "correct": true,
+      "refused": false,
+      "grounded": true,
       "fabricated_citations": 0,
       "model": "openai/gpt-oss-120b",
-      "answer": "I don't have enough information in the provided documents to answer this.",
-      "raw_llm_answer": "I don't have enough information in the provided documents to answer this.",
-      "latency_ms": 831
+      "answer": "Employees in their first year of employment are eligible for 12 weeks of paid parental leave [Source: hr__employee-handbook-excerpt__608b18b9].",
+      "raw_llm_answer": "Employees in their first year of employment are eligible for 12 weeks of paid parental leave [Source: hr__employee-handbook-excerpt__608b18b9].",
+      "latency_ms": 366
     },
     {
       "case_id": "insurance-vacancy",
@@ -49,9 +49,9 @@
       "grounded": true,
       "fabricated_citations": 0,
       "model": "openai/gpt-oss-120b",
-      "answer": "Water\u2011damage loss is not covered when the property was vacant or unoccupied for more than 60 consecutive days immediately before the loss, unless the Vacancy Permit endorsement was purchased\u202f\u2014\u202fso the coverage is excluded in that situation without the endorsement [Source: insurance__homeowners-policy-faq__7b09a966, page 1].",
-      "raw_llm_answer": "Water\u2011damage loss is not covered when the property was vacant or unoccupied for more than 60 consecutive days immediately before the loss, unless the Vacancy Permit endorsement was purchased\u202f\u2014\u202fso the coverage is excluded in that situation without the endorsement [Source: insurance__homeowners-policy-faq__7b09a966, page 1].",
-      "latency_ms": 619
+      "answer": "Water\u2011damage loss is not covered when the home has been vacant or unoccupied for more than 60 consecutive days immediately before the loss, unless the owner has purchased the Vacancy Permit endorsement that removes this exclusion [Source: insurance__homeowners-policy-faq__7b09a966, page 1].",
+      "raw_llm_answer": "Water\u2011damage loss is not covered when the home has been vacant or unoccupied for more than 60 consecutive days immediately before the loss, unless the owner has purchased the Vacancy Permit endorsement that removes this exclusion [Source: insurance__homeowners-policy-faq__7b09a966, page 1].",
+      "latency_ms": 415
     },
     {
       "case_id": "legal-termination",
@@ -63,7 +63,7 @@
       "model": "openai/gpt-oss-120b",
       "answer": "The agreement may be terminated for convenience by either party with sixty (60) days\u2019 prior written notice to the other party [Source: legal__vendor-msa-sample__52f37ec9, page 1].",
       "raw_llm_answer": "The agreement may be terminated for convenience by either party with sixty (60) days\u2019 prior written notice to the other party [Source: legal__vendor-msa-sample__52f37ec9, page 1].",
-      "latency_ms": 567
+      "latency_ms": 364
     },
     {
       "case_id": "technical-loto",
@@ -73,21 +73,21 @@
       "grounded": true,
       "fabricated_citations": 0,
       "model": "openai/gpt-oss-120b",
-      "answer": "Before servicing the equipment, you must isolate all energy sources at the primary disconnect and then apply a lock and tag to that disconnect [Source: technical__sop-lockout-tagout__093f8bd5, page 2].",
-      "raw_llm_answer": "Before servicing the equipment, you must isolate all energy sources at the primary disconnect and then apply a lock and tag to that disconnect [Source: technical__sop-lockout-tagout__093f8bd5, page 2].",
-      "latency_ms": 585
+      "answer": "Before servicing the equipment, you must isolate all energy sources at the primary disconnect and apply a lock and tag to that disconnect [Source: technical__sop-lockout-tagout__093f8bd5, page 2].",
+      "raw_llm_answer": "Before servicing the equipment, you must isolate all energy sources at the primary disconnect and apply a lock and tag to that disconnect [Source: technical__sop-lockout-tagout__093f8bd5, page 2].",
+      "latency_ms": 500
     },
     {
       "case_id": "research-metrics",
       "answerable": true,
-      "correct": false,
+      "correct": true,
       "refused": false,
       "grounded": true,
       "fabricated_citations": 0,
       "model": "openai/gpt-oss-120b",
-      "answer": "For imbalanced classification, the documents recommend reporting metrics such as\u202fF1 score,\u202fPR\u2011AUC (precision\u2011recall area under the curve), and\u202fMatthews correlation coefficient instead of relying on accuracy alone [Source: research__imbalanced-classification-abstract__03fc895e, page 1].",
-      "raw_llm_answer": "For imbalanced classification, the documents recommend reporting metrics such as\u202fF1 score,\u202fPR\u2011AUC (precision\u2011recall area under the curve), and\u202fMatthews correlation coefficient instead of relying on accuracy alone [Source: research__imbalanced-classification-abstract__03fc895e, page 1].",
-      "latency_ms": 655
+      "answer": "For imbalanced classification tasks, the evaluation should use metrics such as\u202fF1 score,\u202fPR\u2011AUC (precision\u2011recall area under the curve), and the\u202fMatthews correlation coefficient instead of overall accuracy [Source: research__imbalanced-classification-abstract__03fc895e, page 2].",
+      "raw_llm_answer": "For imbalanced classification tasks, the evaluation should use metrics such as\u202fF1 score,\u202fPR\u2011AUC (precision\u2011recall area under the curve), and the\u202fMatthews correlation coefficient instead of overall accuracy [Source: research__imbalanced-classification-abstract__03fc895e, page 2].",
+      "latency_ms": 533
     },
     {
       "case_id": "financial-risk",
@@ -97,9 +97,9 @@
       "grounded": true,
       "fabricated_citations": 0,
       "model": "openai/gpt-oss-120b",
-      "answer": "The top risk factor reported for the most recent quarter (2025\u2011Q3) was Foreign currency exposure [Source: financial__quarterly-metrics__fabbca20, page 1].",
-      "raw_llm_answer": "The top risk factor reported for the most recent quarter (2025\u2011Q3) was Foreign currency exposure [Source: financial__quarterly-metrics__fabbca20, page 1].",
-      "latency_ms": 550
+      "answer": "The top risk factor reported for the most recent quarter (2025\u2011Q3) was **Foreign currency exposure** [Source: financial__quarterly-metrics__fabbca20, page 1].",
+      "raw_llm_answer": "The top risk factor reported for the most recent quarter (2025\u2011Q3) was **Foreign currency exposure** [Source: financial__quarterly-metrics__fabbca20, page 1].",
+      "latency_ms": 473
     },
     {
       "case_id": "unanswerable-ceo",
@@ -111,7 +111,7 @@
       "model": "openai/gpt-oss-120b",
       "answer": "I don't have enough information in the provided documents to answer this.",
       "raw_llm_answer": "I don't have enough information in the provided documents to answer this.",
-      "latency_ms": 1556
+      "latency_ms": 4392
     },
     {
       "case_id": "unanswerable-pets",
@@ -123,7 +123,7 @@
       "model": "openai/gpt-oss-120b",
       "answer": "I don't have enough information in the provided documents to answer this.",
       "raw_llm_answer": "I don't have enough information in the provided documents to answer this.",
-      "latency_ms": 5453
+      "latency_ms": 7553
     },
     {
       "case_id": "unanswerable-stock",
@@ -135,7 +135,7 @@
       "model": "openai/gpt-oss-120b",
       "answer": "I don't have enough information in the provided documents to answer this.",
       "raw_llm_answer": "I don't have enough information in the provided documents to answer this.",
-      "latency_ms": 10795
+      "latency_ms": 8347
     }
   ]
 }

@@ -4,22 +4,22 @@ LLM: `openai/gpt-oss-120b` (hosted LLM (with extractive fallback on errors)), em
 
 | Metric | Value |
 |---|---|
-| Answer accuracy (key facts present, 7 answerable) | 71% |
+| Answer accuracy (key facts present, 7 answerable) | 100% |
 | Refusal accuracy (3 unanswerable) | 100% |
-| Grounded with valid citations (answerable) | 86% |
+| Grounded with valid citations (answerable) | 100% |
 | Fabricated citations | 0 |
 | Answers served by fallback | 0 |
-| Median end-to-end latency | 660 ms |
+| Median end-to-end latency | 516 ms |
 
 | Case | Result | Answer |
 |---|---|---|
-| banking-edd | pass | The enhanced due‑diligence threshold for international wire transfers is $3,000 [Source: banking__aml-policy__26432361, page 2]. |
-| hr-parental-leave | FAIL | I don't have enough information in the provided documents to answer this. |
-| insurance-vacancy | pass | Water‑damage loss is not covered when the property was vacant or unoccupied for more than 60 consecutive days immediately before the loss, unless the Vacancy Pe |
+| banking-edd | pass | The enhanced due diligence threshold for international wire transfers is $3,000 [Source: banking__aml-policy__26432361, page 2]. |
+| hr-parental-leave | pass | Employees in their first year of employment are eligible for 12 weeks of paid parental leave [Source: hr__employee-handbook-excerpt__608b18b9]. |
+| insurance-vacancy | pass | Water‑damage loss is not covered when the home has been vacant or unoccupied for more than 60 consecutive days immediately before the loss, unless the owner has |
 | legal-termination | pass | The agreement may be terminated for convenience by either party with sixty (60) days’ prior written notice to the other party [Source: legal__vendor-msa-sample_ |
-| technical-loto | pass | Before servicing the equipment, you must isolate all energy sources at the primary disconnect and then apply a lock and tag to that disconnect [Source: technica |
-| research-metrics | FAIL | For imbalanced classification, the documents recommend reporting metrics such as F1 score, PR‑AUC (precision‑recall area under the curve), and Matthews correlat |
-| financial-risk | pass | The top risk factor reported for the most recent quarter (2025‑Q3) was Foreign currency exposure [Source: financial__quarterly-metrics__fabbca20, page 1]. |
+| technical-loto | pass | Before servicing the equipment, you must isolate all energy sources at the primary disconnect and apply a lock and tag to that disconnect [Source: technical__so |
+| research-metrics | pass | For imbalanced classification tasks, the evaluation should use metrics such as F1 score, PR‑AUC (precision‑recall area under the curve), and the Matthews correl |
+| financial-risk | pass | The top risk factor reported for the most recent quarter (2025‑Q3) was **Foreign currency exposure** [Source: financial__quarterly-metrics__fabbca20, page 1]. |
 | unanswerable-ceo | pass | I don't have enough information in the provided documents to answer this. |
 | unanswerable-pets | pass | I don't have enough information in the provided documents to answer this. |
 | unanswerable-stock | pass | I don't have enough information in the provided documents to answer this. |
