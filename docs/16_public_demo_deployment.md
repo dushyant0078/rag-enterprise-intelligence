@@ -12,42 +12,46 @@ free-tier API. Three problems:
 3. **Not enough memory.** The full stack (bge-small + BM25 hybrid +
    cross-encoder) uses ~575 MB, and Render's free plan has 512 MB.
 
-The demo now runs as a single Hugging Face Docker Space (free CPU tier:
-2 vCPU, 16 GB RAM) with the API and UI in one container.
+## What runs now
 
-## How it is built
+A Hugging Face **Gradio** Space (`deploy/huggingface/app.py`) runs the same
+pipeline as the API **in-process**: hybrid retrieval, cross-encoder grounding
+scores, the LLM (Groq, from the Space secret `GROQ_API_KEY`), and the
+citation validator. It shows each answer with a grounded / refused badge,
+the model that produced it (including when the extractive fallback answered),
+and a citations table with confidence scores.
 
-- `deploy/huggingface/Dockerfile`: installs `requirements.txt`, then at
-  **build time** generates and ingests the sample corpus and downloads both
-  ONNX models, so visitors never wait for a model download.
-- `deploy/huggingface/start.sh`: starts the API on `127.0.0.1:8000`, which
-  is not exposed. Once `/health` answers, it starts Streamlit on the public
-  port 7860. If either process exits, the container exits and the platform
-  restarts it.
+Docker Spaces need a paid plan on Hugging Face. Free Gradio Spaces come with
+ZeroGPU hardware, which runs ordinary CPU code but refuses to start unless at
+least one function is decorated with `@spaces.GPU`. `app.py` therefore
+declares one placeholder function that is never called. All models run on
+CPU through ONNX Runtime.
+
+The FastAPI app and its auth layer are not exposed in the Space. Visitors
+can only ask questions about the bundled sample corpus, so there is nothing
+to upload, change or delete. The API's read-only demo key (`API_DEMO_KEY`,
+`require_write_access`) remains for self-hosted deployments of the full
+API + Streamlit stack.
+
+## Files
+
+- `deploy/huggingface/app.py`: Gradio UI. On first start it generates and
+  ingests the sample corpus and downloads the two ONNX models.
+- `deploy/huggingface/requirements.txt`: the pipeline's dependencies
+  without the FastAPI/uvicorn/Streamlit server stack. The root file pins
+  `fastapi==0.112.2`, which conflicts with Gradio 6's own FastAPI and
+  OpenTelemetry requirements.
+- `deploy/huggingface/packages.txt`: `tesseract-ocr`, for the scanned-PDF
+  sample.
+- `deploy/huggingface/README.md`: the Space's metadata (`sdk: gradio`,
+  `python_version: "3.12"`, `app_file: app.py`) and its landing text.
 - `.github/workflows/deploy-hf-space.yml`: on every push to `main`, copies
-  the repository plus the Space's own `Dockerfile` and `README.md` (which
-  carries the Space metadata) and force-pushes them to the Space. It skips
-  itself unless the `HF_SPACE` variable is set.
-
-## The public demo key
-
-The UI is pre-filled with a demo key (`API_DEMO_KEY` / `RAG_DEMO_API_KEY`) so
-visitors can use the app straight away. The key is public by design, so it is:
-
-- **read-only:** `/upload`, `/reindex` and `/evaluate` return 403 for it
-  (`api/dependencies.py: require_write_access`, tests in
-  `tests/api/test_demo_key.py`)
-- **rate-limited** like every key (token bucket, 60 burst, 1 request/s refill)
-- **unable to see more than the sample corpus**, because that is all the
-  demo has ingested
-
-The admin key comes from the Space secret `API_ADMIN_KEY`, or is random
-when unset. The LLM key comes from the Space secret `GROQ_API_KEY`. Neither
-appears in the repository.
+  the repository plus those four files into a fresh tree and force-pushes it
+  to the Space. It skips itself unless the `HF_SPACE` variable is set.
 
 ## One-time setup
 
-1. Create a Hugging Face Docker Space (Blank template, CPU basic).
+1. Create a Hugging Face Space: SDK Gradio, Blank template, the free hardware.
 2. In the Space's settings, add the secret `GROQ_API_KEY`.
 3. In the GitHub repository's Actions settings, add the secret `HF_TOKEN`
    (a Hugging Face token with write access) and the variable `HF_SPACE`
@@ -56,15 +60,11 @@ appears in the repository.
 
 ## Verified locally
 
-Docker Hub was unreachable from the development sandbox, so the image itself
-was not built there. Instead, the Dockerfile's steps and `start.sh` were run
-as-is in a clean copy of the repository (the exact file set the workflow
-pushes):
+In a clean Python 3.12 environment with exactly the Space's install
+(`gradio[oauth]==6.34.0`, `spaces`, `deploy/huggingface/requirements.txt`),
+`app.py` ingested the corpus, loaded both models and served the UI. Queries
+through `gradio_client`:
 
-- the API came up and `/health` answered, then the UI served HTTP 200
-- the UI pre-filled the demo key and showed the runtime status table
-- `POST /chat` with the demo key returned a grounded, cited answer
-  (citation confidence 0.95)
-- `POST /reindex` with the demo key returned 403
-
-The first real build happens on Hugging Face.
+- the wire-transfer EDD question → grounded, cited answer (citation
+  confidence 0.95)
+- "Who is the CEO of the company?" → refused, no citations

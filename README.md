@@ -27,7 +27,7 @@ It runs hybrid neural + keyword retrieval, generates answers with a hosted LLM (
 
 **Answer quality:** `scripts/evaluate_generation.py` checks key-fact accuracy, refusal on unanswerable questions, citation validity, and fallback rate with a real LLM. A manual GitHub Actions workflow runs it and commits `docs/benchmarks/generation_eval.md`.
 
-**Live demo:** a single Hugging Face Space running the full stack, with a read-only demo key pre-filled ([`docs/16_public_demo_deployment.md`](docs/16_public_demo_deployment.md)).
+**Live demo:** [huggingface.co/spaces/007dushyant/rag-enterprise-intelligence](https://huggingface.co/spaces/007dushyant/rag-enterprise-intelligence). A Gradio Space runs the full pipeline with Groq, so anyone can ask questions and see citations and refusals ([`docs/16_public_demo_deployment.md`](docs/16_public_demo_deployment.md)).
 
 ## How it works
 
@@ -104,7 +104,7 @@ python -m scripts.evaluate_generation          # answer quality with your LLM ke
 
 - The generation evaluation set is small (10 questions on the sample corpus). It checks behaviour (correct facts, refusals, valid citations), not statistical quality.
 - Retrieval was benchmarked on three BEIR datasets (science, medical, argument retrieval), not on enterprise documents, which have no public labeled benchmark of comparable size. `--dataset fiqa` (finance) also works but needs ~2 h of CPU embedding.
-- Memory: the full default stack uses ~575 MB of RAM. The Hugging Face Space (16 GB) runs everything; Render's free plan (512 MB) runs it without the cross-encoder (`render.yaml`). Measurements in [`docs/15`](docs/15_neural_retrieval_and_llm_upgrade.md#memory-footprint).
+- Memory: the full default stack uses ~575 MB of RAM. The Hugging Face Space runs everything; Render's free plan (512 MB) runs the API without the cross-encoder (`render.yaml`). Measurements in [`docs/15`](docs/15_neural_retrieval_and_llm_upgrade.md#memory-footprint).
 - The API runs as a single instance. Horizontal scaling needs shared session storage first ([`docs/12_docker_kubernetes_deployment.md`](docs/12_docker_kubernetes_deployment.md)).
 - The throughput numbers in `reports/final_benchmark_report.md` were measured with the offline extractive answerer, before hosted LLMs were wired in. They describe API overhead, not end-to-end LLM latency.
 
