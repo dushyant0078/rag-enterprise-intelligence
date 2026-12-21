@@ -70,7 +70,8 @@ if check_clicked or st.session_state.get("api_key"):
 
 st.divider()
 st.subheader("Pages")
-st.markdown("""
+st.markdown(
+    """
 - **💬 Chat Assistant** — conversational RAG with citations and session memory
 - **📤 Document Upload** — ingest new documents into a domain
 - **🔍 Semantic Search** — raw retrieval, with an optional reranking toggle
@@ -81,4 +82,5 @@ st.markdown("""
 - **💭 Conversation History** — replay a past chat session's full turn history
 - **📊 Evaluation Dashboard** — run the Milestone 8 benchmark on demand
 - **⚙️ Admin Monitoring** — health, Prometheus metrics, and configured components
-""")
+"""
+)

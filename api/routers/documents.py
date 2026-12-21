@@ -6,12 +6,7 @@ import json
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from api.dependencies import get_request_id, get_state, require_api_key, require_write_access
-from api.schemas import (
-    DocumentDetailResponse,
-    IngestionResultOut,
-    ReindexRequest,
-    ReindexResponse,
-)
+from api.schemas import DocumentDetailResponse, IngestionResultOut, ReindexRequest, ReindexResponse
 from api.state import AppState
 from src.parsing.registry import UnsupportedFormatError, supported_extensions
 from src.parsing.schemas import ParsedDocument

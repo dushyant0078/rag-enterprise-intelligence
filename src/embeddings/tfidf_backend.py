@@ -59,7 +59,8 @@ class TfidfEmbedding(EmbeddingModel):
         matrix = self._vectorizer.fit_transform(list(corpus))
         if self._svd is not None:
             # TruncatedSVD needs n_components < n_features; clamp for tiny corpora/vocab.
-            effective_k = min(self._svd_dimensions, matrix.shape[1] - 1, matrix.shape[0] - 1)
+            n_rows, n_cols = int(matrix.shape[0]), int(matrix.shape[1])
+            effective_k = min(int(self._svd_dimensions or 0), n_cols - 1, n_rows - 1)
             if effective_k < 1:
                 self._svd = (
                     None  # corpus too small to reduce meaningfully — fall back to raw TF-IDF
