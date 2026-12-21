@@ -25,7 +25,13 @@ It runs hybrid neural + keyword retrieval, generates answers with a hosted LLM (
 - Hybrid wins on two datasets and ties dense on ArguAna, whose queries are whole paragraphs and where keyword matching adds little.
 - **The reranker result changed the design.** The MS MARCO cross-encoder lowered SciFact by 0.034, raised NFCorpus by only 0.004, and cost about 2.7–2.9 s/query. But its scores separate answerable from unanswerable questions sharply (≈ 0.9–1.0 vs ≈ 0.0). So the app uses it only to score the 5 chunks hybrid retrieval already picked, and those scores drive the citation-confidence check. Details: [`docs/15_neural_retrieval_and_llm_upgrade.md`](docs/15_neural_retrieval_and_llm_upgrade.md).
 
-**Answer quality:** `scripts/evaluate_generation.py` checks key-fact accuracy, refusal on unanswerable questions, citation validity, and fallback rate with a real LLM. A manual GitHub Actions workflow runs it and commits `docs/benchmarks/generation_eval.md`.
+**Answer quality with a real LLM** (Groq `gpt-oss-120b`, sample enterprise corpus, [results](docs/benchmarks/generation_eval.md)):
+
+| Answer accuracy (7 answerable) | Correct refusals (3 unanswerable) | Grounded with valid citations | Fabricated citations | Median latency |
+|---|---|---|---|---|
+| 100% | 100% | 100% | 0 | 516 ms |
+
+The first run scored 71%, and both failures turned out to be bugs rather than model errors. The sample HR PDF was being generated with text running off the page, so the answer was never indexed and the LLM *correctly refused*. The answer checker also missed a correct answer written with a Unicode hyphen. Both are fixed with regression tests. With only 10 questions, this set checks behaviour, not statistical quality.
 
 **Live demo:** [huggingface.co/spaces/007dushyant/rag-enterprise-intelligence](https://huggingface.co/spaces/007dushyant/rag-enterprise-intelligence). A Gradio Space runs the full pipeline with Groq, so anyone can ask questions and see citations and refusals ([`docs/16_public_demo_deployment.md`](docs/16_public_demo_deployment.md)).
 
