@@ -87,8 +87,16 @@ CASES = [
 ]
 
 
+# LLMs often emit typographic hyphens and spaces (e.g. U+2011 in "PR‑AUC", U+202F before
+# terms). Normalize them so a correct answer isn't failed on typography.
+_TYPOGRAPHY = str.maketrans(
+    {c: "-" for c in "\u2010\u2011\u2012\u2013\u2014\u2212"}
+    | {c: " " for c in "\u00a0\u2007\u202f\u2009"}
+)
+
+
 def contains_all(answer: str, key_facts: list[list[str]]) -> bool:
-    text = answer.lower()
+    text = answer.translate(_TYPOGRAPHY).lower()
     return all(any(alt.lower() in text for alt in group) for group in key_facts)
 
 

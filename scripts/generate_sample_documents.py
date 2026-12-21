@@ -74,7 +74,7 @@ def make_hr_pdf() -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
     pages_text = [
-        "Employee Handbook — Section 4: Leave Policies\n\n"
+        "Employee Handbook - Section 4: Leave Policies\n\n"
         "4.1 Parental Leave\n"
         "Employees with at least one year of continuous service are eligible for 26 weeks of "
         "paid parental leave. Employees in their first year of employment are eligible for "
@@ -91,7 +91,15 @@ def make_hr_pdf() -> None:
     pdf = pymupdf.open()
     for text in pages_text:
         page = pdf.new_page(width=595, height=842)  # A4
-        page.insert_text((72, 72), text, fontsize=11, fontname="helv")
+        # insert_textbox wraps within the margins. The earlier insert_text did not wrap,
+        # so every line ran off the right edge and its tail was silently lost on
+        # extraction (e.g. the first-year "12 weeks" sentence) -- found by
+        # scripts/evaluate_generation.py when a real LLM correctly refused.
+        overflow = page.insert_textbox(
+            pymupdf.Rect(72, 72, 523, 770), text, fontsize=11, fontname="helv"
+        )
+        if overflow < 0:
+            raise ValueError(f"Sample PDF text does not fit on the page: {text[:40]!r}")
     pdf.save(str(path))
     pdf.close()
     print(f"  wrote {path}")
