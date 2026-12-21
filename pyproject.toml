@@ -160,6 +160,12 @@ python_version = "3.12"
 ignore_missing_imports = true
 disallow_untyped_defs = false  # tightened as each src/ subpackage lands
 
+# The global flag does not silence "library stubs not installed" for packages whose stubs
+# exist on PyPI (types-Markdown); a per-module override does.
+[[tool.mypy.overrides]]
+module = ["markdown", "markdown.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 # Everything imports as `src.<subpackage>...` / `api.<module>` (absolute, from the repo root),
 # so no extra sys.path wiring is needed beyond running pytest from the repo root itself.
