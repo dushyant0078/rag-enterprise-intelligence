@@ -33,6 +33,14 @@ from api.routers import (
 from api.state import build_app_state
 from src.monitoring.tracing import configure_global_tracing
 
+try:  # Local dev convenience: read a .env file if python-dotenv is installed. Real
+    # environment variables always win (override=False); deployments inject env vars directly.
+    from dotenv import load_dotenv
+
+    load_dotenv(override=False)
+except ImportError:  # pragma: no cover
+    pass
+
 DESCRIPTION = """
 Citation-aware, evaluation-driven Retrieval-Augmented Generation API for
 enterprise document collections (banking, insurance, legal, HR, technical

@@ -114,3 +114,40 @@ def test_build_default_pipeline_answers_from_real_corpus(tmp_path: Path) -> None
     session_id = pipeline.start_session(user_id="test")
     result = pipeline.ask(session_id, "How many weeks of parental leave in the first year?")
     assert result.is_grounded
+
+
+def test_build_retriever_hybrid_vs_dense(tmp_path: Path) -> None:
+    from src.memory.pipeline_factory import build_index_bundle, build_retriever
+    from src.retrieval.dense import DenseRetriever
+    from src.retrieval.hybrid import HybridRetriever
+
+    processed_dir = tmp_path / "processed"
+    for domain, doc_id, text in [
+        ("banking", "aml", "International wire transfers over 3000 dollars require EDD review."),
+        ("hr", "leave", "Employees receive twelve weeks of paid parental leave."),
+        ("legal", "msa", "Either party may terminate the agreement with sixty days notice."),
+        ("technical", "loto", "Apply lock and tag to the primary disconnect before servicing."),
+    ]:
+        _write_sample_doc(processed_dir, domain, doc_id, text)
+    bundle = build_index_bundle(processed_dir=processed_dir, index_dir=tmp_path / "index")
+
+    assert isinstance(build_retriever(bundle, mode="dense"), DenseRetriever)
+    hybrid = build_retriever(bundle, mode="hybrid")
+    assert isinstance(hybrid, HybridRetriever)
+    top = hybrid.retrieve("EDD threshold for wire transfers", top_k=1)
+    assert top[0].doc_id.startswith("banking")
+    with pytest.raises(ValueError, match="retrieval mode"):
+        build_retriever(bundle, mode="graph")
+
+
+def test_build_index_bundle_accepts_injected_embedding_model(tmp_path: Path) -> None:
+    """Benchmarks inject a specific model to compare backends on one corpus."""
+    from src.embeddings.tfidf_backend import TfidfEmbedding
+    from src.memory.pipeline_factory import build_index_bundle
+
+    processed_dir = tmp_path / "processed"
+    _write_sample_doc(processed_dir, "hr", "d", "Remote work stipend of fifty dollars monthly.")
+    injected = TfidfEmbedding(svd_dimensions=None).fit(["remote work stipend", "monthly dollars"])
+    bundle = build_index_bundle(processed_dir, tmp_path / "index", embedding_model=injected)
+    assert bundle.embedding_model is injected
+    assert bundle.chunk_count == len(bundle.records) > 0

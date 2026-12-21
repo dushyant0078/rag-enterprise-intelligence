@@ -4,6 +4,9 @@ from pathlib import Path
 
 import pytest
 
+pytest.importorskip("chromadb", reason="optional vectorstores dependency group")
+pytest.importorskip("qdrant_client", reason="optional vectorstores dependency group")
+
 from src.retrieval.vectorstore.chroma_store import ChromaVectorStore
 from src.retrieval.vectorstore.faiss_store import FaissVectorStore
 from src.retrieval.vectorstore.qdrant_store import QdrantVectorStore

@@ -51,7 +51,7 @@ class DenseRetriever(BaseRetriever):
     def retrieve(
         self, query: str, top_k: int = 10, filters: dict[str, Any] | None = None
     ) -> list[RetrievedChunk]:
-        query_vector = self.embedding_model.embed([query])[0]
+        query_vector = self.embedding_model.embed_query(query)
         results = self.vector_store.search(
             query_vector.tolist(), top_k=top_k, namespace=self.namespace, filters=filters
         )

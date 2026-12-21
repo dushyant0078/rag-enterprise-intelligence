@@ -1,4 +1,4 @@
-.PHONY: install format format-check lint typecheck test test-cov run-api run-ui clean
+.PHONY: install format format-check lint typecheck test test-cov run-api run-ui clean benchmark eval-generation
 
 install:
 	poetry install --with dev --with vectorstores --with evaluation --with ingestion --with embeddings --with retrieval --with reranking --with llm --with monitoring
@@ -44,6 +44,14 @@ run-conversational-demo:
 
 run-evaluation:
 	poetry run python -m scripts.run_evaluation_framework
+
+# Retrieval benchmark on BEIR SciFact (downloads data + models on first run; ~25 min on 2 CPUs)
+benchmark:
+	poetry run python -m scripts.benchmark_retrieval_beir
+
+# End-to-end answer quality with the configured LLM (set GROQ_API_KEY or GEMINI_API_KEY first)
+eval-generation:
+	poetry run python -m scripts.evaluate_generation
 
 run-api:
 	poetry run uvicorn api.main:app --reload --port 8000

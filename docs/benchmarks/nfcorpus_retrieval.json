@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "dataset": "BEIR/nfcorpus",
+    "documents": 3633,
+    "queries": 323,
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "reranker_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "rerank_pool": 30,
+    "hardware": "CPU only"
+  },
+  "results": {
+    "tfidf_svd64": {
+      "ndcg@10": 0.13702973186055062,
+      "recall@10": 0.0497902040215441,
+      "mrr@10": 0.22120497321735713,
+      "queries": 323,
+      "median_latency_ms": 0.7099870000004671,
+      "p95_latency_ms": 1.024766000001875
+    },
+    "bm25": {
+      "ndcg@10": 0.30636006036579616,
+      "recall@10": 0.15215322723953334,
+      "mrr@10": 0.5089709568037741,
+      "queries": 323,
+      "median_latency_ms": 2.773623999999586,
+      "p95_latency_ms": 7.9103906000014454
+    },
+    "dense_bge_small": {
+      "ndcg@10": 0.34084700214838526,
+      "recall@10": 0.16253508566626368,
+      "mrr@10": 0.5327718806820975,
+      "queries": 323,
+      "median_latency_ms": 13.045294999983525,
+      "p95_latency_ms": 20.00624169999128
+    },
+    "hybrid": {
+      "ndcg@10": 0.3549576218232378,
+      "recall@10": 0.17113227994984306,
+      "mrr@10": 0.5554388422035481,
+      "queries": 323,
+      "median_latency_ms": 16.227182999955403,
+      "p95_latency_ms": 33.94173379995209
+    },
+    "hybrid_lexical": {
+      "ndcg@10": 0.2857447332415411,
+      "recall@10": 0.14620504868853856,
+      "mrr@10": 0.4704002653693056,
+      "queries": 323,
+      "median_latency_ms": 20.997903000079532,
+      "p95_latency_ms": 34.910330600041554
+    },
+    "hybrid_rerank": {
+      "ndcg@10": 0.35931867514571053,
+      "recall@10": 0.16844394523125836,
+      "mrr@10": 0.5777470637377757,
+      "queries": 323,
+      "median_latency_ms": 2935.4180400000587,
+      "p95_latency_ms": 3521.4827009999453
+    }
+  }
+}

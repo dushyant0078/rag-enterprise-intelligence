@@ -1,0 +1,63 @@
+# Runs scripts/evaluate_generation.py against a real hosted LLM and commits the
+# results to docs/benchmarks/generation_eval.{md,json}. Manual trigger only (it uses
+# the LLM provider's quota).
+#
+# One-time setup: repository Settings -> Secrets and variables -> Actions ->
+# New repository secret GROQ_API_KEY (free key from https://console.groq.com).
+# GEMINI_API_KEY or ANTHROPIC_API_KEY also work; src/runtime.py picks whichever is set.
+name: Evaluate generation (real LLM)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Ingest the sample corpus
+        run: |
+          python -m scripts.generate_sample_documents
+          for d in documents/*/; do
+            python -m src.ingestion.cli --input "$d" --domain "$(basename "$d")"
+          done
+
+      - name: Evaluate
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RAG_LLM_BACKEND: auto
+        run: |
+          if [ -z "$GROQ_API_KEY$GEMINI_API_KEY$ANTHROPIC_API_KEY" ]; then
+            echo "No LLM API key secret is set; add GROQ_API_KEY first." >&2
+            exit 1
+          fi
+          python -m scripts.evaluate_generation
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generation-eval
+          path: docs/benchmarks/generation_eval.*
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add docs/benchmarks/generation_eval.md docs/benchmarks/generation_eval.json
+          git diff --cached --quiet && echo "No change" && exit 0
+          git commit -m "Update generation evaluation results"
+          git push

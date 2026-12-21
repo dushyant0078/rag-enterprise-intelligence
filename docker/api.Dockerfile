@@ -67,6 +67,7 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
 
-COPY startup.sh ./
-RUN chmod +x startup.sh
+# --chmod at copy time: the image already runs as appuser here, so a later
+# `RUN chmod` on a root-owned file fails.
+COPY --chown=appuser:appuser --chmod=755 startup.sh ./
 CMD ["./startup.sh"]

@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "dataset": "BEIR/arguana",
+    "documents": 8674,
+    "queries": 1406,
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "reranker_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "rerank_pool": null,
+    "hardware": "CPU only"
+  },
+  "results": {
+    "tfidf_svd64": {
+      "ndcg@10": 0.3056023568716835,
+      "recall@10": 0.5298719772403983,
+      "mrr@10": 0.23710345684029893,
+      "queries": 1406,
+      "median_latency_ms": 0.9603375000324377,
+      "p95_latency_ms": 1.163430500071172
+    },
+    "bm25": {
+      "ndcg@10": 0.3868649879445766,
+      "recall@10": 0.6266002844950214,
+      "mrr@10": 0.3130847953216374,
+      "queries": 1406,
+      "median_latency_ms": 360.974361999979,
+      "p95_latency_ms": 744.7475277501212
+    },
+    "dense_bge_small": {
+      "ndcg@10": 0.5939432000238137,
+      "recall@10": 0.8534850640113798,
+      "mrr@10": 0.5119391948339317,
+      "queries": 1406,
+      "median_latency_ms": 67.37490700015769,
+      "p95_latency_ms": 138.14002374999745
+    },
+    "hybrid": {
+      "ndcg@10": 0.5903104233285774,
+      "recall@10": 0.8556187766714083,
+      "mrr@10": 0.5065896723791461,
+      "queries": 1406,
+      "median_latency_ms": 492.4428914998771,
+      "p95_latency_ms": 1008.1437987500976
+    }
+  }
+}

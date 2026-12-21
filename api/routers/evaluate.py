@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from api.dependencies import get_request_id, get_state, require_api_key
+from api.dependencies import get_request_id, get_state, require_write_access
 from api.schemas import EvaluateRequest, EvaluateResponse
 from api.state import AppState
 from src.evaluation.benchmark_dataset import BenchmarkDataset
@@ -17,7 +17,7 @@ router = APIRouter(tags=["evaluate"])
 def evaluate(
     body: EvaluateRequest,
     state: AppState = Depends(get_state),
-    auth: ApiKeyRecord = Depends(require_api_key),
+    auth: ApiKeyRecord = Depends(require_write_access),
     request_id: str = Depends(get_request_id),
 ) -> EvaluateResponse:
     """Runs the Milestone 8 evaluation framework against the built-in

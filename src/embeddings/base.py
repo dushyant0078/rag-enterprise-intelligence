@@ -30,6 +30,14 @@ class EmbeddingModel(ABC):
         """Embed a batch of texts. Returns an array of shape (len(texts), dimensions)."""
         raise NotImplementedError
 
+    def embed_query(self, text: str) -> np.ndarray:
+        """Embed a single *search query*. Defaults to embed(); backends whose
+        models are trained asymmetrically (e.g. BGE's query-side instruction
+        prefix, see fastembed_backend.py) override this. Retrievers call this
+        for queries and embed() for passages.
+        """
+        return self.embed([text])[0]
+
     async def embed_async(self, texts: Sequence[str]) -> np.ndarray:
         """Default async wrapper: runs the sync embed() in a worker thread so
         callers can `await` regardless of whether a given backend has a truly

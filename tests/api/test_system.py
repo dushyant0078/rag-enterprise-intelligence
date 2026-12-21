@@ -16,6 +16,16 @@ def test_health_ok_when_corpus_indexed(client) -> None:
     assert "vector_store" in r.json()["components"]
 
 
+def test_health_reports_what_is_actually_running(client) -> None:
+    """/health must say when the offline fallbacks are active, so a degraded
+    deployment is never mistaken for the neural pipeline."""
+    components = client.get("/health").json()["components"]
+    assert components["llm_type"] == "offline extractive fallback"
+    assert components["embedding_model"].startswith("tfidf")
+    assert components["retrieval_mode"] == "dense"
+    assert components["reranker"] == "lexical_overlap"
+
+
 def test_health_requires_no_auth(client) -> None:
     r = client.get("/health")  # no X-API-Key header
     assert r.status_code == 200

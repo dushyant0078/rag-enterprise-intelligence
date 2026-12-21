@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import streamlit as st
 
-from frontend.api_client import RAGAPIClient, resolve_default_base_url
+from frontend.api_client import RAGAPIClient, resolve_default_api_key, resolve_default_base_url
 
 
 def get_client() -> RAGAPIClient:
     base_url = st.session_state.get("api_base_url", resolve_default_base_url())
-    api_key = st.session_state.get("api_key", "")
+    api_key = st.session_state.get("api_key") or resolve_default_api_key()
     return RAGAPIClient(base_url=base_url, api_key=api_key)
 
 
@@ -23,7 +23,7 @@ def require_api_key() -> bool:
     so every page can `if not require_api_key(): st.stop()` instead of
     repeating the same check and message.
     """
-    if not st.session_state.get("api_key"):
+    if not (st.session_state.get("api_key") or resolve_default_api_key()):
         st.warning(
             "Set an API key in the sidebar on the home page before using this page. "
             "See docs/09_fastapi_backend.md for demo credentials.",

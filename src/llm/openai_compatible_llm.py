@@ -28,9 +28,18 @@ from src.llm.schemas import LLMResponse
 
 
 class OpenAICompatibleLLM(BaseLLM):
-    def __init__(self, model: str, base_url: str, api_key: str | None = None) -> None:
+    def __init__(
+        self,
+        model: str,
+        base_url: str,
+        api_key: str | None = None,
+        extra_body: dict | None = None,
+    ) -> None:
         self.model_name = model
         self.base_url = base_url
+        # Provider-specific request fields, e.g. Groq's {"reasoning_effort": "low"} for
+        # gpt-oss reasoning models (see src/runtime.py).
+        self.extra_body = extra_body or None
         self._client = openai.OpenAI(api_key=api_key or "not-required", base_url=base_url)
 
     def generate(
@@ -47,6 +56,7 @@ class OpenAICompatibleLLM(BaseLLM):
                 messages=messages,  # type: ignore[arg-type]
                 temperature=temperature,
                 max_tokens=max_tokens,
+                extra_body=self.extra_body,
             )
         except openai.AuthenticationError as exc:
             raise RuntimeError(
@@ -56,6 +66,14 @@ class OpenAICompatibleLLM(BaseLLM):
         latency_ms = (time.monotonic() - start) * 1000
 
         choice = response.choices[0]
+        if not (choice.message.content or "").strip():
+            # Reasoning models can spend the whole token budget thinking and return no
+            # answer. Raise, so FallbackLLM retries / falls back instead of the pipeline
+            # validating an empty string.
+            raise RuntimeError(
+                f"{self.model_name} returned an empty answer (finish_reason="
+                f"{choice.finish_reason!r})"
+            )
         return LLMResponse(
             content=choice.message.content or "",
             model=response.model,

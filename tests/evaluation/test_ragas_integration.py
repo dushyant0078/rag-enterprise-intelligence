@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+pytest.importorskip("ragas", reason="optional evaluation dependency group")
+
 from src.evaluation.ragas_integration import build_evaluation_dataset
 
 

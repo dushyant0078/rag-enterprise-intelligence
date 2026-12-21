@@ -25,5 +25,22 @@ services:
         value: "."
       - key: API_ADMIN_KEY
         sync: false
+      # Pipeline components (src/runtime.py). "auto" = neural/hosted when available.
+      - key: RAG_EMBEDDING_BACKEND
+        value: auto
+      - key: RAG_RETRIEVAL_MODE
+        value: hybrid
+      # Memory (measured RSS at startup): full neural config ~575 MB, without the
+      # cross-encoder ~480 MB, all-offline ~275 MB. Render's free plan has 512 MB, so the
+      # cross-encoder is off here; use RAG_RERANKER=auto on a plan with >= 1 GB.
+      - key: RAG_RERANKER
+        value: lexical
+      - key: FASTEMBED_CACHE_PATH
+        value: /opt/render/project/src/.cache/fastembed
+      # Set ONE LLM key in the Render dashboard (never commit it). Groq/Gemini have free tiers.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false

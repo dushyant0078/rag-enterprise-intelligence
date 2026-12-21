@@ -27,7 +27,11 @@ st.session_state.setdefault("chat_feedback_given", {})
 with st.sidebar:
     st.subheader("Options")
     domain = st.text_input("Domain filter (optional)", value="", key="chat_domain")
-    template = st.selectbox("Prompt template", SELECTABLE_TEMPLATES, index=0, key="chat_template")
+    # selectbox with index=0 over a non-empty list never returns None; `or` narrows for mypy.
+    template = (
+        st.selectbox("Prompt template", SELECTABLE_TEMPLATES, index=0, key="chat_template")
+        or SELECTABLE_TEMPLATES[0]
+    )
     if st.button("New conversation", use_container_width=True):
         st.session_state["chat_session_id"] = None
         st.session_state["chat_messages"] = []

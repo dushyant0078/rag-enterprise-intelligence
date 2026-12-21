@@ -44,7 +44,10 @@ try:
     cols2[1].metric("LLM", info["llm_model"])
     cols2[2].metric("Vector store", info["vector_store"])
     cols2[3].metric("Reranker", info["reranker"])
-    st.caption(f"Chunking strategy: {info['chunking_strategy']}")
+    st.caption(
+        f"Chunking: {info['chunking_strategy']} · Retrieval: {info.get('retrieval_mode', '?')} · "
+        f"Embeddings: {info.get('embedding_type', '?')} · LLM: {info.get('llm_type', '?')}"
+    )
 except APIClientError as exc:
     st.error(f"API error {exc.status_code}: {exc.detail}")
 except Exception as exc:  # noqa: BLE001

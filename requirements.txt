@@ -19,8 +19,15 @@ opentelemetry-instrumentation-fastapi==0.47b0
 # Frontend
 streamlit==1.37.1
 
-# Optional: real Claude LLM backend instead of the offline DeterministicTestLLM
-anthropic==0.34.2
+# Neural retrieval: ONNX embeddings + cross-encoder reranker (no PyTorch needed)
+fastembed>=0.7,<0.8
+rank-bm25==0.2.2
+
+# Hosted LLM backends (pick one via its API key; see .env.example)
+openai>=1.40            # Groq (OpenAI-compatible endpoint) and OpenAI
+google-genai>=1.0       # Gemini
+anthropic>=0.40         # Claude (0.34.x is incompatible with httpx>=0.28)
+python-dotenv>=1.0      # loads a local .env file in dev (api/main.py)
 
 # Document parsing (src/parsing/) — needed for ingestion at startup
 python-docx==1.1.2

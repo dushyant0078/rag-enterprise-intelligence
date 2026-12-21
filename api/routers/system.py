@@ -22,9 +22,14 @@ def root() -> RootResponse:
 
 @router.get("/health", response_model=HealthResponse)
 def health(state: AppState = Depends(get_state)) -> HealthResponse:
+    runtime = state.runtime_description()
     components = {
         "vector_store": "ok" if state.chunk_count > 0 else "empty (no documents ingested yet)",
         "llm": state.llm.model_name,
+        "llm_type": runtime["llm_type"],
+        "embedding_model": runtime["embedding_model"],
+        "retrieval_mode": runtime["retrieval_mode"],
+        "reranker": runtime["reranker"],
         "ingestion_pipeline": "ok",
     }
     overall = "ok" if state.chunk_count > 0 else "degraded"
@@ -41,10 +46,14 @@ def metrics(request: Request) -> Response:
 def model_info(
     state: AppState = Depends(get_state), _auth=Depends(require_api_key)
 ) -> ModelInfoResponse:
+    runtime = state.runtime_description()
     return ModelInfoResponse(
-        embedding_model=state.embedding_model.model_name,
-        llm_model=state.llm.model_name,
+        embedding_model=runtime["embedding_model"],
+        llm_model=runtime["llm_model"],
         vector_store="faiss",
-        reranker="lexical_overlap",
+        reranker=runtime["reranker"],
         chunking_strategy="hybrid",
+        embedding_type=runtime["embedding_type"],
+        retrieval_mode=runtime["retrieval_mode"],
+        llm_type=runtime["llm_type"],
     )

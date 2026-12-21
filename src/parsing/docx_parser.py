@@ -66,11 +66,10 @@ class DocxParser(BaseParser):
                     current_lines.append(paragraph.text.strip())
                 if _has_page_break(paragraph):
                     flush_page()
-            elif tag == "tbl":
-                if table_index < len(tables_in_order):
-                    rows = _table_to_rows(tables_in_order[table_index])
-                    current_tables.append(TableContent(page_number=page_number, rows=rows))
-                    table_index += 1
+            elif tag == "tbl" and table_index < len(tables_in_order):
+                rows = _table_to_rows(tables_in_order[table_index])
+                current_tables.append(TableContent(page_number=page_number, rows=rows))
+                table_index += 1
 
         if current_lines or current_tables or not pages:
             flush_page()

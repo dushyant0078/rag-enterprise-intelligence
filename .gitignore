@@ -24,6 +24,7 @@ data/processed/*
 data/embeddings/*
 data/metadata/*
 data/feedback/*
+data/benchmarks/
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !data/embeddings/.gitkeep
@@ -62,3 +63,6 @@ reports/*
 .DS_Store
 .idea/
 .vscode/
+
+# --- Model caches (FastEmbed / Hugging Face weights) ---
+.cache/

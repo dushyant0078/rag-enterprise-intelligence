@@ -21,7 +21,7 @@ if not require_api_key():
 st.markdown("Supported formats: PDF (native + scanned/OCR), DOCX, PPTX, HTML, Markdown, CSV, TXT.")
 
 uploaded_file = st.file_uploader("Choose a file", type=None)
-domain = st.selectbox("Domain", KNOWN_DOMAINS, index=0)
+domain = st.selectbox("Domain", KNOWN_DOMAINS, index=0) or KNOWN_DOMAINS[0]
 custom_domain = st.text_input("...or a custom domain (overrides the dropdown)", value="")
 
 if st.button("Upload", disabled=uploaded_file is None, type="primary"):

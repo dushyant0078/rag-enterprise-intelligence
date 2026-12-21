@@ -19,7 +19,7 @@ import anthropic
 from src.llm.base import BaseLLM
 from src.llm.schemas import LLMResponse
 
-DEFAULT_MODEL = "claude-sonnet-4-5"
+DEFAULT_MODEL = "claude-sonnet-5-5"
 
 
 class ClaudeLLM(BaseLLM):
@@ -47,7 +47,9 @@ class ClaudeLLM(BaseLLM):
                 # (verified live against api.anthropic.com); the stub wants a narrower
                 # TypedDict than a plain dict satisfies.
                 messages=chat_messages,  # type: ignore[arg-type]
-                temperature=temperature,
+                # No `temperature`: current Anthropic SDKs/models no longer accept sampling
+                # parameters on messages.create (passing one raises TypeError). The argument
+                # stays in this method's signature for BaseLLM interface compatibility.
                 max_tokens=max_tokens,
             )
         except anthropic.AuthenticationError as exc:
