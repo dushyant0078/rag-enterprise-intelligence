@@ -37,6 +37,7 @@ from src.runtime import (
     build_reranker,
     describe,
     funnel_sizes,
+    grounding_threshold,
 )
 from src.security.api_auth import ApiKeyRegistry
 from src.security.rate_limiter import TokenBucketRateLimiter
@@ -136,7 +137,7 @@ def build_app_state(
         prompt_template=get_template("qa"),
         reranker=reranker,
         conversation_manager=conversation_manager,
-        response_validator=ResponseValidator(),
+        response_validator=ResponseValidator(min_confidence=grounding_threshold(reranker)),
         retrieval_top_k=retrieval_top_k,
         rerank_top_k=rerank_top_k,
     )

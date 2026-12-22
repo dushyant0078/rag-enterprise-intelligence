@@ -183,3 +183,15 @@ def test_funnel_sizes_cross_encoder_scores_without_reselecting() -> None:
     assert runtime.funnel_sizes(_CE()) == (5, 5)
     assert runtime.funnel_sizes(LexicalOverlapReranker()) == (5, 3)
     assert runtime.funnel_sizes(None) == (5, 3)
+
+
+def test_grounding_threshold_matches_score_scale(monkeypatch: pytest.MonkeyPatch) -> None:
+    class _CE(LexicalOverlapReranker):
+        reranker_name = "Xenova/ms-marco-MiniLM-L-6-v2"
+
+    monkeypatch.delenv("RAG_MIN_CITATION_CONFIDENCE", raising=False)
+    assert runtime.grounding_threshold(_CE()) == runtime.DEFAULT_CROSS_ENCODER_THRESHOLD
+    assert runtime.grounding_threshold(LexicalOverlapReranker()) == 0.7
+    assert runtime.grounding_threshold(None) == 0.7
+    monkeypatch.setenv("RAG_MIN_CITATION_CONFIDENCE", "0.2")
+    assert runtime.grounding_threshold(_CE()) == 0.2

@@ -1,0 +1,114 @@
+{
+  "meta": {
+    "dataset": "CUAD v1 (CC BY 4.0)",
+    "contracts": 100,
+    "answerable_questions": 421,
+    "chunks": 4322,
+    "setting": "retrieval within each contract's own chunks",
+    "hit": "a retrieved chunk contains >= 10 contiguous words of a lawyer-labelled span"
+  },
+  "results": {
+    "tfidf_svd64": {
+      "recall@1": 0.5106888361045131,
+      "recall@3": 0.6983372921615202,
+      "recall@5": 0.7743467933491687,
+      "mrr@10": 0.6263148965049203,
+      "questions": 421,
+      "median_latency_ms": 4.404702999977417
+    },
+    "bm25": {
+      "recall@1": 0.47268408551068886,
+      "recall@3": 0.6983372921615202,
+      "recall@5": 0.7814726840855107,
+      "mrr@10": 0.6072663348791615,
+      "questions": 421,
+      "median_latency_ms": 0.29307099998732156
+    },
+    "dense_bge_small": {
+      "recall@1": 0.5439429928741093,
+      "recall@3": 0.7577197149643705,
+      "recall@5": 0.8266033254156769,
+      "mrr@10": 0.6622978169890285,
+      "questions": 421,
+      "median_latency_ms": 19.682407000004787
+    },
+    "hybrid": {
+      "recall@1": 0.6152019002375297,
+      "recall@3": 0.8028503562945368,
+      "recall@5": 0.8812351543942993,
+      "mrr@10": 0.7235917882592467,
+      "questions": 421,
+      "median_latency_ms": 19.557727000005798
+    },
+    "hybrid_rerank": {
+      "recall@1": 0.7529691211401425,
+      "recall@3": 0.8764845605700713,
+      "recall@5": 0.9073634204275535,
+      "mrr@10": 0.8206283225879425,
+      "questions": 421,
+      "median_latency_ms": 724.6598660000245
+    }
+  },
+  "recall@5_by_category": {
+    "tfidf_svd64": {
+      "Governing Law": 0.8625,
+      "Expiration Date": 0.8860759493670886,
+      "Renewal Term": 0.75,
+      "Notice Period To Terminate Renewal": 0.5,
+      "Anti-Assignment": 0.8088235294117647,
+      "Termination For Convenience": 0.7692307692307693,
+      "Cap On Liability": 0.7674418604651163,
+      "Audit Rights": 0.6923076923076923,
+      "Insurance": 0.9565217391304348,
+      "Non-Compete": 0.05555555555555555
+    },
+    "bm25": {
+      "Governing Law": 0.8125,
+      "Expiration Date": 0.7341772151898734,
+      "Renewal Term": 0.7777777777777778,
+      "Notice Period To Terminate Renewal": 0.5454545454545454,
+      "Anti-Assignment": 0.9117647058823529,
+      "Termination For Convenience": 0.8076923076923077,
+      "Cap On Liability": 0.8837209302325582,
+      "Audit Rights": 0.7692307692307693,
+      "Insurance": 0.9565217391304348,
+      "Non-Compete": 0.16666666666666666
+    },
+    "dense_bge_small": {
+      "Governing Law": 0.7625,
+      "Expiration Date": 0.8481012658227848,
+      "Renewal Term": 0.9444444444444444,
+      "Notice Period To Terminate Renewal": 0.9090909090909091,
+      "Anti-Assignment": 0.8676470588235294,
+      "Termination For Convenience": 0.7307692307692307,
+      "Cap On Liability": 0.9534883720930233,
+      "Audit Rights": 0.5769230769230769,
+      "Insurance": 1.0,
+      "Non-Compete": 0.5
+    },
+    "hybrid": {
+      "Governing Law": 0.875,
+      "Expiration Date": 0.9240506329113924,
+      "Renewal Term": 0.9166666666666666,
+      "Notice Period To Terminate Renewal": 0.9090909090909091,
+      "Anti-Assignment": 0.9411764705882353,
+      "Termination For Convenience": 0.8461538461538461,
+      "Cap On Liability": 0.9767441860465116,
+      "Audit Rights": 0.7692307692307693,
+      "Insurance": 0.9565217391304348,
+      "Non-Compete": 0.2777777777777778
+    },
+    "hybrid_rerank": {
+      "Governing Law": 0.9875,
+      "Expiration Date": 0.9240506329113924,
+      "Renewal Term": 0.9444444444444444,
+      "Notice Period To Terminate Renewal": 1.0,
+      "Anti-Assignment": 0.9411764705882353,
+      "Termination For Convenience": 0.8461538461538461,
+      "Cap On Liability": 0.9302325581395349,
+      "Audit Rights": 0.6923076923076923,
+      "Insurance": 1.0,
+      "Non-Compete": 0.3888888888888889
+    }
+  }
+}

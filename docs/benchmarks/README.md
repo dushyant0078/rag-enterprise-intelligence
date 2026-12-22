@@ -34,7 +34,26 @@ What this shows:
 Per-dataset tables with Recall@10, MRR@10 and latency: [scifact](scifact_retrieval.md),
 [nfcorpus](nfcorpus_retrieval.md), [arguana](arguana_retrieval.md).
 
+## Retrieval on real contracts (CUAD)
+
+[cuad_retrieval.md](cuad_retrieval.md): 100 contracts, 421 lawyer-labelled clause questions,
+retrieval within each contract. Hybrid Recall@5 0.881 vs 0.774 for the previous TF-IDF default.
+Here the cross-encoder *improves* ranking (Recall@1 0.615 → 0.753), unlike on SciFact.
+
+[grounding_calibration.md](grounding_calibration.md): the refusal threshold for cross-encoder
+scores, fitted on 50 contracts that the generation evaluation does not use.
+
 ## Generation
 
-`generation_eval.md` is written by `scripts/evaluate_generation.py`, run with a real LLM by the
-`Evaluate generation (real LLM)` GitHub Actions workflow.
+- `generation_eval.md`: 10 hand-written questions on the sample corpus. Written by
+  `scripts/evaluate_generation.py`, run with a real LLM by the `Evaluate generation (real LLM)` workflow.
+- `cuad_generation.md`: 150 questions on 50 held-out contracts, with LLM-judge grading and 95%
+  confidence intervals. Written by `scripts/evaluate_cuad_generation.py`, run daily within Groq's free
+  quota by the `Evaluate on CUAD contracts` workflow until it is complete.
+
+## Data credits
+
+- BEIR datasets: Thakur et al., *BEIR: A Heterogeneous Benchmark for Zero-shot Evaluation of
+  Information Retrieval Models* (NeurIPS 2021), loaded from the `BeIR` organization on Hugging Face.
+- CUAD v1: The Atticus Project, Hendrycks et al., *CUAD: An Expert-Annotated NLP Dataset for Legal
+  Contract Review* (2021), licensed CC BY 4.0, loaded from `theatticusproject/cuad` on Hugging Face.
