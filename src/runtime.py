@@ -157,6 +157,28 @@ def build_reranker(config: RuntimeConfig | None = None) -> BaseReranker | None:
     return LexicalOverlapReranker()
 
 
+# Citation-confidence threshold when confidences are cross-encoder probabilities.
+# Calibrated on 50 held-out CUAD contracts (scripts/calibrate_grounding_threshold.py,
+# docs/benchmarks/grounding_calibration.md): the Youden-optimal point is 0.0857. The
+# 0.7 used for lexical scores would reject ~70% of answerable contract questions,
+# because the web-trained MS MARCO cross-encoder scores legal clauses low (median
+# ~0.25). The LLM's own refusal is the primary check; this is a backstop.
+DEFAULT_CROSS_ENCODER_THRESHOLD = 0.085
+
+
+def grounding_threshold(reranker: BaseReranker | None) -> float:
+    """min_confidence for ResponseValidator, matched to the reranker's score scale.
+    RAG_MIN_CITATION_CONFIDENCE overrides it."""
+    override = os.environ.get("RAG_MIN_CITATION_CONFIDENCE")
+    if override:
+        return float(override)
+    if reranker is not None and reranker.reranker_name != "lexical_overlap":
+        return DEFAULT_CROSS_ENCODER_THRESHOLD
+    from src.citations.response_validator import DEFAULT_MIN_CONFIDENCE
+
+    return DEFAULT_MIN_CONFIDENCE
+
+
 def funnel_sizes(reranker: BaseReranker | None) -> tuple[int, int]:
     """(retrieval_top_k, rerank_top_k) for the conversational pipeline.
 

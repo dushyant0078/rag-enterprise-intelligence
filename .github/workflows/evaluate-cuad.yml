@@ -1,0 +1,51 @@
+# Large-scale answer evaluation on real contracts (CUAD), within Groq's free quotas.
+#
+# scripts/evaluate_cuad_generation.py spends at most ~80 generator and ~90 judge calls
+# per run (the free plan allows ~100 requests/day per model), commits the records it
+# finished, and the next run resumes from there. It runs daily until all 150 questions
+# are answered and graded; after that a run makes no LLM calls and changes nothing.
+#
+# Needs the repository secret GROQ_API_KEY.
+name: Evaluate on CUAD contracts
+
+on:
+  schedule:
+    - cron: "41 20 * * *"   # daily, 02:11 IST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: evaluate-cuad
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Evaluate (resumes from committed records)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python -m scripts.evaluate_cuad_generation
+
+      - name: Commit progress
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add docs/benchmarks/cuad_generation.md docs/benchmarks/cuad_generation_records.jsonl
+          git diff --cached --quiet && echo "No change" && exit 0
+          git commit -m "CUAD evaluation progress"
+          git pull --rebase origin main
+          git push

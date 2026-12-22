@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.chunking.registry import get_chunker
+from src.citations.response_validator import ResponseValidator
 from src.embeddings.base import EmbeddingModel
 from src.llm.base import BaseLLM
 from src.memory.rag_pipeline import ConversationalRAGPipeline
@@ -33,6 +34,7 @@ from src.runtime import (
     build_llm,
     build_reranker,
     funnel_sizes,
+    grounding_threshold,
 )
 
 DEFAULT_PROCESSED_DIR = Path("data/processed")
@@ -178,6 +180,7 @@ def build_default_pipeline(
         llm=llm or build_llm(),
         prompt_template=get_template("qa"),
         reranker=reranker,
+        response_validator=ResponseValidator(min_confidence=grounding_threshold(reranker)),
         retrieval_top_k=retrieval_top_k or default_retrieval_k,
         rerank_top_k=rerank_top_k or default_rerank_k,
     )

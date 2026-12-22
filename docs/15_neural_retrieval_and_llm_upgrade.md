@@ -109,3 +109,25 @@ With the full default stack and the offline answerer, `POST /chat`:
   tied dense on ArguAna. The cross-encoder gained a marginal 0.004 on NFCorpus
   (it lost 0.034 on SciFact), still at about 2.9 s/query, so the
   score-don't-reselect design stands.
+
+## Follow-up: real contracts (CUAD) and a calibrated refusal gate
+
+To get enterprise documents and a larger, human-labelled evaluation, CUAD was added
+(`src/evaluation/cuad.py`). Retrieval within each of 100 contracts
+([benchmarks/cuad_retrieval.md](benchmarks/cuad_retrieval.md)): hybrid Recall@5 0.881 vs
+0.774 for the old TF-IDF default. On contracts the cross-encoder improves ranking
+(Recall@1 0.615 → 0.753), the opposite of SciFact. The right choice depends on the corpus.
+
+On contracts, the cross-encoder also gives real clauses low probabilities (median ~0.25),
+so the 0.7 citation-confidence threshold would refuse most answerable questions. The
+threshold for cross-encoder scores is now fitted on 50 held-out contracts
+(`scripts/calibrate_grounding_threshold.py`): 0.085, Youden-optimal, AUC 0.65.
+`runtime.grounding_threshold` applies it whenever the cross-encoder is active, and
+`RAG_MIN_CITATION_CONFIDENCE` overrides it.
+
+`scripts/evaluate_cuad_generation.py` runs 150 questions from the *other* 50 contracts
+through the full pipeline with Groq. It stores each raw answer and its citation
+confidence, so the effect of any threshold is computed after the fact, and a separate judge
+model (`gpt-oss-20b`) grades answers against the lawyers' labels.
+`src/llm/rate_limited.py` keeps the run inside Groq's free-plan limits: it paces requests,
+honours retry-after, and stops cleanly at the daily quota so the next scheduled run can resume.
