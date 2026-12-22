@@ -127,7 +127,7 @@ threshold for cross-encoder scores is now fitted on 50 held-out contracts
 
 `scripts/evaluate_cuad_generation.py` runs 150 questions from the *other* 50 contracts
 through the full pipeline with Groq. It stores each raw answer and its citation
-confidence, so the effect of any threshold is computed after the fact, and an LLM judge
-from a different model family size grades answers against the lawyers' labels.
+confidence, so the effect of any threshold is computed after the fact, and a separate judge
+model (`gpt-oss-20b`) grades answers against the lawyers' labels.
 `src/llm/rate_limited.py` keeps the run inside Groq's free-plan limits: it paces requests,
 honours retry-after, and stops cleanly at the daily quota so the next scheduled run can resume.
