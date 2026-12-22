@@ -1,0 +1,68 @@
+# Builds the demo image (docker/demo.Dockerfile) and publishes it to GitHub Container
+# Registry on every push to main, so any host (deploy/aws/) can pull a tested build:
+#   ghcr.io/dushyant0078/rag-enterprise-intelligence-demo:latest   (and :<commit sha>)
+# The image holds no secrets: GROQ_API_KEY is passed when the container starts.
+name: Publish demo image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "deploy/huggingface/**"
+      - "docker/demo.Dockerfile"
+      - "scripts/generate_sample_documents.py"
+      - ".github/workflows/publish-demo-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-demo-image
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/rag-enterprise-intelligence-demo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/demo.Dockerfile
+          load: true
+          tags: rag-demo:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test (container serves the UI without an LLM key)
+        run: |
+          docker run -d --name demo -p 7860:7860 rag-demo:test
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:7860/ > /dev/null; then echo "UI is up"; break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:7860/ > /dev/null
+          docker stop demo
+
+      - name: Push
+        run: |
+          docker tag rag-demo:test "$IMAGE:latest"
+          docker tag rag-demo:test "$IMAGE:${GITHUB_SHA::7}"
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:${GITHUB_SHA::7}"
